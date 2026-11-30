@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-import type { CreateTaskFormValues } from "@/features/tasks/schema/task.schema"
+import type { CreateTaskFormValues } from "@/features/tasks/schemas/task.schema"
 
 interface TaskPrioritySelectProps {
   control: Control<CreateTaskFormValues>

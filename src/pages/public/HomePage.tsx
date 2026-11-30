@@ -1,10 +1,10 @@
-import HeroSection from "@/components/common/home/HeroSection";
-import ProductPreview from "@/components/common/home/ProductPreview";
-import FeaturesSection from "@/components/common/home/FeaturesSection";
-import HowItWorksSection from "@/components/common/home/HowItWorksSection";
-import WhyDevFlowSection from "@/components/common/home/WhyDevFlowSection";
-import FinalCta from "@/components/common/home/FinalCta";
-import HomeFooter from "@/components/common/home/HomeFooter";
+import HeroSection from "@/components/marketing/HeroSection";
+import ProductPreview from "@/components/marketing/ProductPreview";
+import FeaturesSection from "@/components/marketing/FeaturesSection";
+import HowItWorksSection from "@/components/marketing/HowItWorksSection";
+import WhyDevFlowSection from "@/components/marketing/WhyDevFlowSection";
+import FinalCta from "@/components/marketing/FinalCta";
+import HomeFooter from "@/components/marketing/HomeFooter";
 
 export default function HomePage() {
   return (

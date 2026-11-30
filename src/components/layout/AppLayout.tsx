@@ -11,11 +11,11 @@ import {
 
 import { useAppSelector } from "@/hooks/redux-hooks";
 
-import AppSidebar from "../common/AppSidebar";
-import AppHeader from "../common/AppHeader";
-import { AccessibilityToolbar } from "../common/AccessibilityToolbar";
-import KeyboardShortcutsProvider from "../common/KeyboardShortcutsProvider";
-import MobileQuickActionFAB from "../common/MobileQuickActionFAB";
+import AppSidebar from "./AppSidebar";
+import AppHeader from "./AppHeader";
+import { AccessibilityToolbar } from "../shortcuts/AccessibilityToolbar";
+import KeyboardShortcutsProvider from "../shortcuts/KeyboardShortcutsProvider";
+import MobileQuickActionFAB from "./MobileQuickActionFAB";
 import AppLoader from "@/components/common/AppLoader";
 import type { RootState } from "@/app/store";
 import { useRealtimeNotifications } from "@/features/notifications/hooks/useRealtimeNotifications";

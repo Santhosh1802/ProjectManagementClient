@@ -15,7 +15,7 @@ import {
   FieldError,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import ShortcutHint from "@/components/common/ShortcutHint"
+import ShortcutHint from "@/components/shortcuts/ShortcutHint"
 import { Separator } from "@/components/ui/separator"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {

@@ -1,6 +1,6 @@
 import NavBar from "@/features/auth/components/NavBar";
-import ServerStatus from "@/components/common/ServerStatus";
-import { AccessibilityToolbar } from "@/components/common/AccessibilityToolbar";
+import ServerStatus from "@/components/layout/ServerStatus";
+import { AccessibilityToolbar } from "@/components/shortcuts/AccessibilityToolbar";
 import { Outlet } from "react-router-dom";
 import { useAppSelector } from "@/hooks/redux-hooks";
 

@@ -27,7 +27,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
-import type { CreateTaskFormValues } from "@/features/tasks/schema/task.schema"
+import type { CreateTaskFormValues } from "@/features/tasks/schemas/task.schema"
 
 interface AssigneeOption {
   id: string

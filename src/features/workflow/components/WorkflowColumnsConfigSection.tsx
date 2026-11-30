@@ -66,7 +66,7 @@ import {
 import {
   workflowColumnSchema,
   type WorkflowColumnFormValues,
-} from "../schema/workflowColumn.schema"
+} from "../schemas/workflowColumn.schema"
 import type {
   WorkflowColumn,
   WorkflowTemplateType,

@@ -4,7 +4,7 @@ import { Controller } from "react-hook-form"
 
 import { DatePicker } from "@/components/ui/date-picker"
 
-import type { CreateTaskFormValues } from "@/features/tasks/schema/task.schema"
+import type { CreateTaskFormValues } from "@/features/tasks/schemas/task.schema"
 
 interface TaskDueDateTimePickerProps {
   control: Control<CreateTaskFormValues>

@@ -1,7 +1,7 @@
-import LogoWithVersion from "@/components/common/LogoWithVersion";
+import LogoWithVersion from "@/components/layout/LogoWithVersion";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import ThemeColorSelector from "@/components/common/ThemeColorSelector";
+import ThemeColorSelector from "@/components/theme/ThemeColorSelector";
 
 export default function NavBar() {
   return (

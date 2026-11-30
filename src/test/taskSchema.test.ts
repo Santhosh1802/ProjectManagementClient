@@ -3,7 +3,7 @@ import {
   createSubtaskSchema,
   createTaskSchema,
   editTaskSchema,
-} from "../features/tasks/schema/task.schema"
+} from "../features/tasks/schemas/task.schema"
 
 describe("Task Zod Schemas", () => {
   describe("createTaskSchema", () => {

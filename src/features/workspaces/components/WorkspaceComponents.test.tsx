@@ -8,7 +8,7 @@ import workspaceReducer from "../slice/workspaceSlice"
 import authReducer from "@/features/auth/slice/authSlice"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher"
-import AcceptInvitationPage from "@/pages/public/AcceptInvitationPage"
+import AcceptInvitationPage from "@/pages/public/auth/AcceptInvitationPage"
 import type { Workspace } from "../types/workspace.types"
 
 // Mock the hooks

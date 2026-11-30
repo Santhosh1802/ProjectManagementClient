@@ -31,8 +31,8 @@ import TaskDueDateTimePicker from "@/features/tasks/components/create-task/TaskD
 import TaskPrioritySelect from "@/features/tasks/components/create-task/TaskPrioritySelect"
 import TaskStatusSelect from "@/features/tasks/components/create-task/TaskStatusSelect"
 
-import { createTaskSchema } from "@/features/tasks/schema/task.schema"
-import type { CreateTaskFormValues } from "@/features/tasks/schema/task.schema"
+import { createTaskSchema } from "@/features/tasks/schemas/task.schema"
+import type { CreateTaskFormValues } from "@/features/tasks/schemas/task.schema"
 import type { Task, TaskStatus } from "@/features/tasks/types/task.types"
 import { useProjectDetailQuery, useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
 import { useProjectPhasesQuery } from "@/features/projects/hooks/useProjectPhasesQuery"

@@ -4,45 +4,45 @@ import { Route, Routes } from "react-router-dom"
 import AppLoader from "@/components/common/AppLoader"
 import PublicLayout from "@/components/layout/PublicLayout"
 import AppLayout from "@/components/layout/AppLayout"
-import RoleGuard from "@/components/layout/RoleGaurd"
+import RoleGuard from "@/components/layout/RoleGuard"
 import { ROUTE_ROLES } from "@/config/routeAccess"
-import UserDetailsPage from "@/pages/app/UserDetailsPage"
 
 // Public pages
 const HomePage = lazy(() => import("@/pages/public/HomePage"))
-const LoginPage = lazy(() => import("@/pages/public/LoginPage"))
-const RegisterPage = lazy(() => import("@/pages/public/RegisterPage"))
-const ForgotPasswordPage = lazy(() => import("@/pages/public/ForgotPasswordPage"))
-const ResetPasswordPage = lazy(() => import("@/pages/public/ResetPasswordPage"))
-const VerifyEmailPage = lazy(() => import("@/pages/public/VerifyEmailPage"))
-const TermsOfService = lazy(() => import("@/pages/public/TermsOfService"))
-const Policies = lazy(() => import("@/pages/public/Policies"))
-const AcceptInvitationPage = lazy(() => import("@/pages/public/AcceptInvitationPage"))
+const LoginPage = lazy(() => import("@/pages/public/auth/LoginPage"))
+const RegisterPage = lazy(() => import("@/pages/public/auth/RegisterPage"))
+const ForgotPasswordPage = lazy(() => import("@/pages/public/auth/ForgotPasswordPage"))
+const ResetPasswordPage = lazy(() => import("@/pages/public/auth/ResetPasswordPage"))
+const VerifyEmailPage = lazy(() => import("@/pages/public/auth/VerifyEmailPage"))
+const TermsOfService = lazy(() => import("@/pages/public/legal/TermsOfService"))
+const Policies = lazy(() => import("@/pages/public/legal/Policies"))
+const AcceptInvitationPage = lazy(() => import("@/pages/public/auth/AcceptInvitationPage"))
 const PublicNotFoundPage = lazy(
   () => import("@/pages/public/PublicNotFoundPage")
 )
 
 // App pages
-const Dashboard = lazy(() => import("@/pages/app/Dashboard"))
-const ProfilePage = lazy(() => import("@/pages/app/ProfilePage"))
-const ProjectPage = lazy(() => import("@/pages/app/ProjectPage"))
-const ProjectDetailsPage = lazy(() => import("@/pages/app/ProjectDetailsPage"))
-const ProjectMembersPage = lazy(() => import("@/pages/app/ProjectMembersPage"))
-const ProjectTasksPage = lazy(() => import("@/pages/app/ProjectTasksPage"))
-const UsersPage = lazy(() => import("@/pages/app/UsersPage"))
-const CreateUserPage = lazy(() => import("@/pages/app/CreateUserPage"))
-const CreateProjectPage = lazy(() => import("@/pages/app/CreateProjectPage"))
-const WorkflowRuleEditorPage = lazy(() => import("@/pages/app/WorkflowRuleEditorPage"))
-const TaskPage = lazy(() => import("@/pages/app/TaskPage"))
-const CreateTaskPage = lazy(() => import("@/pages/app/CreateTaskPage"))
-const TaskDetailsPage = lazy(() => import("@/pages/app/TaskDetailsPage"))
-const OrganizationSettingsPage = lazy(() => import("@/pages/app/OrganizationSettingsPage"))
+const Dashboard = lazy(() => import("@/pages/app/dashboard/Dashboard"))
+const ProfilePage = lazy(() => import("@/pages/app/users/ProfilePage"))
+const ProjectPage = lazy(() => import("@/pages/app/projects/ProjectPage"))
+const ProjectDetailsPage = lazy(() => import("@/pages/app/projects/ProjectDetailsPage"))
+const ProjectMembersPage = lazy(() => import("@/pages/app/projects/ProjectMembersPage"))
+const ProjectTasksPage = lazy(() => import("@/pages/app/projects/ProjectTasksPage"))
+const UsersPage = lazy(() => import("@/pages/app/users/UsersPage"))
+const UserDetailsPage = lazy(() => import("@/pages/app/users/UserDetailsPage"))
+const CreateUserPage = lazy(() => import("@/pages/app/users/CreateUserPage"))
+const CreateProjectPage = lazy(() => import("@/pages/app/projects/CreateProjectPage"))
+const WorkflowRuleEditorPage = lazy(() => import("@/pages/app/projects/WorkflowRuleEditorPage"))
+const TaskPage = lazy(() => import("@/pages/app/tasks/TaskPage"))
+const CreateTaskPage = lazy(() => import("@/pages/app/tasks/CreateTaskPage"))
+const TaskDetailsPage = lazy(() => import("@/pages/app/tasks/TaskDetailsPage"))
+const OrganizationSettingsPage = lazy(() => import("@/pages/app/admin/OrganizationSettingsPage"))
 
-const Settings = lazy(() => import("@/pages/app/Settings"))
-const NotificationsPage = lazy(() => import("@/pages/app/NotificationsPage"))
-const SuperAdminPage = lazy(() => import("@/pages/app/SuperAdminPage"))
-const WhiteboardPage = lazy(() => import("@/pages/app/WhiteboardPage"))
-const ChatPage = lazy(() => import("@/pages/app/ChatPage"))
+const Settings = lazy(() => import("@/pages/app/admin/Settings"))
+const NotificationsPage = lazy(() => import("@/pages/app/collaboration/NotificationsPage"))
+const SuperAdminPage = lazy(() => import("@/pages/app/admin/SuperAdminPage"))
+const WhiteboardPage = lazy(() => import("@/pages/app/collaboration/WhiteboardPage"))
+const ChatPage = lazy(() => import("@/pages/app/collaboration/ChatPage"))
 const AppNotFoundPage = lazy(() => import("@/pages/app/AppNotFoundPage"))
 
 export default function AppRoutes() {

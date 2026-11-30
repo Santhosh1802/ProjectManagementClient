@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 import { MemoryRouter, Routes, Route } from "react-router-dom"
-import RoleGuard from "../components/layout/RoleGaurd"
+import RoleGuard from "../components/layout/RoleGuard"
 import * as reduxHooks from "@/hooks/redux-hooks"
 
 vi.mock("@/hooks/redux-hooks", () => ({

@@ -37,7 +37,7 @@ import { useAppSelector } from "@/hooks/redux-hooks"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import DataPagination from "@/components/common/DataPagination"
-import ShortcutHint from "@/components/common/ShortcutHint"
+import ShortcutHint from "@/components/shortcuts/ShortcutHint"
 import {
   isPrimaryModifier,
   submitFormOnModEnter,
