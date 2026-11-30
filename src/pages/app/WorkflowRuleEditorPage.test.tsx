@@ -50,6 +50,34 @@ vi.mock("@/features/workflow/hooks/useWorkflowRulesQuery", () => ({
   }),
 }))
 
+vi.mock("@/features/workflow/hooks/useWorkflowColumnsQuery", () => ({
+  useProjectWorkflowColumnsQuery: () => ({
+    data: [
+      {
+        id: "col-review",
+        projectId: "proj-1",
+        name: "Code Review",
+        description: null,
+        statusCategory: "IN_PROGRESS",
+        color: "#8b5cf6",
+        wipLimit: 3,
+        enforceWipLimit: true,
+        archived: false,
+        systemDefault: false,
+        sortOrder: 1,
+        taskCount: 1,
+        atWipLimit: false,
+        wipExceeded: false,
+        createdById: null,
+        createdAt: "2026-11-01T00:00:00Z",
+        updatedAt: "2026-11-01T00:00:00Z",
+      },
+    ],
+    isLoading: false,
+    error: null,
+  }),
+}))
+
 describe("WorkflowRuleEditorPage", () => {
   const queryClient = new QueryClient()
 

@@ -23,6 +23,22 @@ vi.mock("../hooks/useWorkflowRulesQuery", () => ({
   useWorkflowRuleExecutionsQuery: vi.fn(),
 }))
 
+vi.mock("../hooks/useWorkflowColumnsQuery", () => ({
+  useProjectWorkflowColumnsQuery: () => ({
+    data: [
+      {
+        id: "col-review",
+        projectId: "proj-1",
+        name: "Code Review",
+        statusCategory: "IN_PROGRESS",
+        color: "#8b5cf6",
+        archived: false,
+      },
+    ],
+    isLoading: false,
+  }),
+}))
+
 const singleRule = {
   id: "rule-1",
   name: "Auto-escalate high priority bugs",

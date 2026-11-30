@@ -53,6 +53,9 @@ export interface Task {
   phaseId?: string | null
   phaseName?: string | null
   phaseColor?: string | null
+  workflowColumnId?: string | null
+  workflowColumnName?: string | null
+  workflowColumnColor?: string | null
   project: TaskProject
   assignedTo: TaskUser
   assignees?: TaskUser[]
@@ -79,6 +82,7 @@ export interface CreateTaskRequest {
   dueDate?: string | null
   milestone?: boolean
   phaseId?: string | null
+  workflowColumnId?: string | null
   projectId: string
   assignedToId: string
   assigneeIds?: string[]
@@ -123,6 +127,7 @@ export interface UpdateTaskDetailsRequest {
   milestone?: boolean
   phaseId?: string | null
   clearPhase?: boolean
+  workflowColumnId?: string | null
   projectId: string
   assignedToId: string
   assigneeIds?: string[]
@@ -142,6 +147,7 @@ export interface UpdateTaskScheduleRequest {
 export interface UpdateTaskStatusRequest {
   id: string
   status: TaskStatus
+  workflowColumnId?: string | null
 }
 
 export interface DeleteTaskRequest {

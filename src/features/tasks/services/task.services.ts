@@ -43,6 +43,9 @@ export async function createTask(
       ...(request.phaseId !== undefined
         ? { phaseId: request.phaseId }
         : {}),
+      ...(request.workflowColumnId !== undefined
+        ? { workflowColumnId: request.workflowColumnId }
+        : {}),
       projectId: request.projectId,
       assignedToId: request.assignedToId,
       ...(request.assigneeIds !== undefined
@@ -187,6 +190,9 @@ export async function updateTaskDetails(
       ...(request.clearPhase !== undefined
         ? { clearPhase: request.clearPhase }
         : {}),
+      ...(request.workflowColumnId !== undefined
+        ? { workflowColumnId: request.workflowColumnId }
+        : {}),
       projectId: request.projectId,
       assignedToId: request.assignedToId,
       ...(request.assigneeIds !== undefined
@@ -211,6 +217,9 @@ export async function updateTaskStatus(
     {
       id: request.id,
       status: request.status,
+      ...(request.workflowColumnId !== undefined
+        ? { workflowColumnId: request.workflowColumnId }
+        : {}),
     }
   )
 

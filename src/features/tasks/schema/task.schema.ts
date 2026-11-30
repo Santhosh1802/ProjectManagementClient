@@ -53,6 +53,8 @@ export const createTaskSchema = z.object({
 
   phaseId: z.string().optional(),
 
+  workflowColumnId: z.string().optional(),
+
   milestone: z.boolean().optional(),
 
   startDate: z
@@ -122,6 +124,8 @@ export const editTaskSchema = z.object({
   assigneeIds: z.array(z.string()).optional(),
 
   phaseId: z.string().optional(),
+
+  workflowColumnId: z.string().optional(),
 
   milestone: z.boolean().optional(),
 

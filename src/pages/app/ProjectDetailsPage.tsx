@@ -54,6 +54,7 @@ import TransferOwnershipDialog from "@/features/projects/components/TransferOwne
 import DeleteProjectDialog from "@/features/projects/components/DeleteProjectDialog"
 import TaskCard from "@/features/tasks/components/TaskCard"
 import TeamWorkloadPlanningView from "@/features/tasks/components/TeamWorkloadPlanningView"
+import WorkflowColumnsConfigSection from "@/features/workflow/components/WorkflowColumnsConfigSection"
 import { WorkflowRulesList } from "@/features/workflow/components/WorkflowRulesList"
 import { ProjectStorageSection } from "@/features/projects/components/ProjectStorageSection"
 import ProjectPhasesSection from "@/features/projects/components/ProjectPhasesSection"
@@ -670,6 +671,14 @@ export default function ProjectDetailsPage() {
           />
         </div>
       </div>
+
+      {/* ======================================================
+          KANBAN WORKFLOW & WIP GOVERNANCE
+          ====================================================== */}
+      <WorkflowColumnsConfigSection
+        projectId={project.id}
+        canManage={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
+      />
 
       {/* ======================================================
           WORKFLOW AUTOMATION RULES

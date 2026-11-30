@@ -37,6 +37,7 @@ import {
   useToggleWorkflowRuleMutation,
   useDeleteWorkflowRuleMutation,
 } from "../hooks/useWorkflowRulesQuery"
+import { useProjectWorkflowColumnsQuery } from "../hooks/useWorkflowColumnsQuery"
 import { WorkflowExecutionHistoryDialog } from "./WorkflowExecutionHistoryDialog"
 import type { WorkflowRule, RuleCondition, RuleAction } from "../types/workflow.types"
 import type { ProjectMember } from "@/features/projects/types/project.types"
@@ -53,6 +54,9 @@ export function WorkflowRulesList({
 }: WorkflowRulesListProps) {
   const navigate = useNavigate()
   const { data: rules = [], isLoading, isError, error } = useWorkflowRulesQuery(projectId)
+  const { data: workflowColumns = [] } = useProjectWorkflowColumnsQuery(projectId, true, {
+    enabled: Boolean(projectId),
+  })
 
   const toggleMutation = useToggleWorkflowRuleMutation(projectId)
   const deleteMutation = useDeleteWorkflowRuleMutation(projectId)
@@ -122,15 +126,29 @@ export function WorkflowRulesList({
     }
   }
 
+  const columnNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const col of workflowColumns) {
+      map.set(col.id, col.name)
+    }
+    return map
+  }, [workflowColumns])
+
   const renderConditionsSummary = (json: string) => {
     try {
       const conds: RuleCondition[] = JSON.parse(json || "[]")
       if (conds.length === 0) return <span className="text-muted-foreground">Always applies</span>
-      return conds.map((c, i) => (
-        <Badge key={i} variant="outline" className="mr-1 text-[11px] font-mono">
-          {c.field} {c.operator.toLowerCase().replace(/_/g, " ")} {c.value || ""}
-        </Badge>
-      ))
+      return conds.map((c, i) => {
+        const displayValue =
+          c.field === "column" && c.value
+            ? columnNameById.get(c.value) ?? "column"
+            : c.value || ""
+        return (
+          <Badge key={i} variant="outline" className="mr-1 text-[11px] font-mono">
+            {c.field} {c.operator.toLowerCase().replace(/_/g, " ")} {displayValue}
+          </Badge>
+        )
+      })
     } catch {
       return <span className="text-muted-foreground">No conditions</span>
     }
@@ -139,11 +157,19 @@ export function WorkflowRulesList({
   const renderActionsSummary = (json: string) => {
     try {
       const acts: RuleAction[] = JSON.parse(json || "[]")
-      return acts.map((a, i) => (
-        <Badge key={i} variant="secondary" className="mr-1 text-[11px]">
-          {a.type.replace(/_/g, " ").toLowerCase()}
-        </Badge>
-      ))
+      return acts.map((a, i) => {
+        const colName =
+          a.type === "MOVE_TO_COLUMN" && a.parameters?.columnId
+            ? columnNameById.get(a.parameters.columnId)
+            : null
+        return (
+          <Badge key={i} variant="secondary" className="mr-1 text-[11px]">
+            {colName
+              ? `move to "${colName}"`
+              : a.type.replace(/_/g, " ").toLowerCase()}
+          </Badge>
+        )
+      })
     } catch {
       return null
     }

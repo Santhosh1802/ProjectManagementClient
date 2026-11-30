@@ -31,6 +31,12 @@ vi.mock("@/features/projects/components/ProjectPhasesSection", () => ({
   ),
 }))
 
+vi.mock("@/features/workflow/components/WorkflowColumnsConfigSection", () => ({
+  default: () => (
+    <div data-testid="workflow-columns-section">Workflow Columns Widget</div>
+  ),
+}))
+
 vi.mock("@/features/workflow/components/WorkflowRulesList", () => ({
   WorkflowRulesList: () => (
     <div data-testid="workflow-rules-section">Workflow Rules Widget</div>

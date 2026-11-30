@@ -29,6 +29,7 @@ import type {
   ActionType,
 } from "../types/workflow.types"
 import type { ProjectMember } from "@/features/projects/types/project.types"
+import { useProjectWorkflowColumnsQuery } from "../hooks/useWorkflowColumnsQuery"
 
 interface WorkflowRuleModalProps {
   open: boolean
@@ -50,10 +51,14 @@ export function WorkflowRuleModal({
   open,
   onOpenChange,
   rule,
+  projectId,
   members = [],
   onSubmit,
   isSubmitting = false,
 }: WorkflowRuleModalProps) {
+  const { data: workflowColumns = [] } = useProjectWorkflowColumnsQuery(projectId, false, {
+    enabled: Boolean(projectId) && open,
+  })
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [triggerType, setTriggerType] = useState<RuleTriggerType>("TASK_CREATED")
@@ -124,6 +129,7 @@ export function WorkflowRuleModal({
     const updated = [...actions]
     let defaultParams: Record<string, string> = {}
     if (type === "CHANGE_STATUS") defaultParams = { status: "IN_PROGRESS" }
+    if (type === "MOVE_TO_COLUMN") defaultParams = { columnId: workflowColumns[0]?.id || "" }
     if (type === "CHANGE_PRIORITY") defaultParams = { priority: "HIGH" }
     if (type === "ASSIGN_TO_USER") {
       const firstMemberId = members[0]?.user?.id || ""
@@ -250,20 +256,29 @@ export function WorkflowRuleModal({
                   <div key={idx} className="flex items-center gap-2">
                     <Select
                       value={cond.field}
-                      onValueChange={(val) =>
-                        updateCondition(
-                          idx,
-                          val as ConditionField,
-                          cond.operator,
-                          val === "assignee" ? undefined : cond.value || "TODO"
-                        )
-                      }
+                      onValueChange={(val) => {
+                        const nextField = val as ConditionField
+                        const nextOp: ConditionOperator =
+                          nextField === "assignee" ? "IS_UNASSIGNED" : "EQUALS"
+                        const defaultVal =
+                          nextField === "assignee"
+                            ? undefined
+                            : nextField === "column"
+                              ? workflowColumns[0]?.id || ""
+                              : nextField === "priority"
+                                ? "MEDIUM"
+                                : "TODO"
+                        updateCondition(idx, nextField, nextOp, defaultVal)
+                      }}
                     >
-                      <SelectTrigger className="w-32">
+                      <SelectTrigger className="w-36">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="status">Status</SelectItem>
+                        {workflowColumns.length > 0 && (
+                          <SelectItem value="column">Column</SelectItem>
+                        )}
                         <SelectItem value="priority">Priority</SelectItem>
                         <SelectItem value="assignee">Assignee</SelectItem>
                       </SelectContent>
@@ -306,8 +321,28 @@ export function WorkflowRuleModal({
                         <SelectContent>
                           <SelectItem value="TODO">To Do</SelectItem>
                           <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                          <SelectItem value="REVIEW">Review</SelectItem>
-                          <SelectItem value="DONE">Done</SelectItem>
+                          <SelectItem value="DONE">Completed</SelectItem>
+                          <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+
+                    {cond.field === "column" && (
+                      <Select
+                        value={cond.value || workflowColumns[0]?.id || ""}
+                        onValueChange={(val) =>
+                          updateCondition(idx, cond.field, cond.operator, val ?? "")
+                        }
+                      >
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Select column" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {workflowColumns.map((col) => (
+                            <SelectItem key={col.id} value={col.id}>
+                              {col.name}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     )}
@@ -379,6 +414,9 @@ export function WorkflowRuleModal({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="CHANGE_STATUS">Change Status</SelectItem>
+                      {workflowColumns.length > 0 && (
+                        <SelectItem value="MOVE_TO_COLUMN">Move to Column</SelectItem>
+                      )}
                       <SelectItem value="CHANGE_PRIORITY">Change Priority</SelectItem>
                       <SelectItem value="ASSIGN_TO_USER">Assign to Member</SelectItem>
                       <SelectItem value="SEND_NOTIFICATION">Send Notification</SelectItem>
@@ -396,8 +434,26 @@ export function WorkflowRuleModal({
                       <SelectContent>
                         <SelectItem value="TODO">To Do</SelectItem>
                         <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                        <SelectItem value="REVIEW">Review</SelectItem>
-                        <SelectItem value="DONE">Done</SelectItem>
+                        <SelectItem value="DONE">Completed</SelectItem>
+                        <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+
+                  {act.type === "MOVE_TO_COLUMN" && (
+                    <Select
+                      value={act.parameters.columnId || workflowColumns[0]?.id || ""}
+                      onValueChange={(val) => updateActionParam(idx, "columnId", val ?? "")}
+                    >
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Select column" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {workflowColumns.map((col) => (
+                          <SelectItem key={col.id} value={col.id}>
+                            {col.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   )}

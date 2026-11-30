@@ -80,6 +80,7 @@ import TaskDependenciesSection from "@/features/tasks/components/TaskDependencie
 import TaskSubtasksSection from "@/features/tasks/components/TaskSubtasksSection"
 import { useTasksByProjectQuery } from "@/features/tasks/hooks/useTasksQuery"
 import { useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
+import { useProjectWorkflowColumnsQuery } from "@/features/workflow/hooks/useWorkflowColumnsQuery"
 import type { MentionableMember } from "@/features/comments/utils/mentionUtils"
 
 const STATUS_OPTIONS = [
@@ -274,6 +275,12 @@ export default function TaskDetailsPage() {
     { enabled: Boolean(task?.project?.id) }
   )
 
+  const { data: workflowColumns = [] } = useProjectWorkflowColumnsQuery(
+    task?.project?.id,
+    false,
+    { enabled: Boolean(task?.project?.id) }
+  )
+
   const mentionMembers = useMemo<MentionableMember[]>(() => {
     const map = new Map<string, MentionableMember>()
     const addMember = (member?: MentionableMember | null) => {
@@ -349,8 +356,15 @@ export default function TaskDetailsPage() {
 
   const handleStatusChange = async (
     status: TaskStatus,
+    workflowColumnId?: string,
+    columnLabel?: string,
   ) => {
-    if (!task || status === task.taskStatus) {
+    if (
+      !task ||
+      (workflowColumnId
+        ? workflowColumnId === task.workflowColumnId
+        : status === task.taskStatus)
+    ) {
       return
     }
 
@@ -361,6 +375,7 @@ export default function TaskDetailsPage() {
       const updatedTask = await updateTaskStatus({
         id: task.id,
         status,
+        workflowColumnId,
       })
 
       setTask(updatedTask)
@@ -368,8 +383,8 @@ export default function TaskDetailsPage() {
       dispatch(updateTaskInState(updatedTask))
       toast.add({
         type: "success",
-        title: "Status updated",
-        description: `Task status changed to ${status.replace("_", " ").toLowerCase()}.`,
+        title: "Stage updated",
+        description: `Task moved to ${columnLabel ?? status.replace("_", " ").toLowerCase()}.`,
       })
     } catch (error) {
       const msg = getApiErrorMessage(error, "Unable to update task status.")
@@ -504,6 +519,16 @@ export default function TaskDetailsPage() {
                 </Badge>
               )}
 
+              {task.workflowColumnName && (
+                <Badge variant="outline" className="gap-1.5">
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: task.workflowColumnColor || "#64748b" }}
+                  />
+                  Stage: {task.workflowColumnName}
+                </Badge>
+              )}
+
               {isOverdue && (
                 <Badge variant="destructive">
                   Overdue
@@ -594,31 +619,84 @@ export default function TaskDetailsPage() {
               <div className="grid gap-6 sm:grid-cols-2">
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">
-                    Status
+                    {workflowColumns.length > 0 ? "Workflow stage" : "Status"}
                   </p>
 
-                  <Select
-                    value={task.taskStatus}
-                    onValueChange={(val) => { if (val) void handleStatusChange(val as TaskStatus) }}
-                    disabled={statusLoading}
-                  >
-                    <SelectTrigger className="w-full sm:w-52">
-                      <SelectValue />
-                    </SelectTrigger>
+                  {workflowColumns.length > 0 ? (
+                    <Select
+                      value={
+                        task.workflowColumnId ??
+                        workflowColumns.find((c) => c.statusCategory === task.taskStatus)?.id ??
+                        workflowColumns[0]?.id ??
+                        ""
+                      }
+                      onValueChange={(colId) => {
+                        const target = workflowColumns.find((c) => c.id === colId)
+                        if (target) {
+                          void handleStatusChange(
+                            target.statusCategory,
+                            target.id,
+                            target.name,
+                          )
+                        }
+                      }}
+                      disabled={statusLoading}
+                    >
+                      <SelectTrigger className="w-full sm:w-56">
+                        <SelectValue>
+                          {task.workflowColumnName ??
+                            workflowColumns.find((c) => c.id === task.workflowColumnId)?.name ??
+                            task.taskStatus}
+                        </SelectValue>
+                      </SelectTrigger>
 
-                    <SelectContent>
-                      {STATUS_OPTIONS.map(
-                        (option) => (
-                          <SelectItem
-                            key={option.value}
-                            value={option.value}
-                          >
-                            {option.label}
-                          </SelectItem>
-                        ),
-                      )}
-                    </SelectContent>
-                  </Select>
+                      <SelectContent>
+                        {workflowColumns.map((col) => {
+                          const isCurrent = task.workflowColumnId === col.id
+                          const strictlyBlocked =
+                            !isCurrent &&
+                            col.enforceWipLimit &&
+                            col.wipLimit != null &&
+                            col.taskCount >= col.wipLimit
+                          return (
+                            <SelectItem
+                              key={col.id}
+                              value={col.id}
+                              disabled={strictlyBlocked}
+                            >
+                              {col.name}
+                              {col.wipLimit != null
+                                ? ` (${col.taskCount}/${col.wipLimit})`
+                                : ""}
+                            </SelectItem>
+                          )
+                        })}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Select
+                      value={task.taskStatus}
+                      onValueChange={(val) => { if (val) void handleStatusChange(val as TaskStatus) }}
+                      disabled={statusLoading}
+                    >
+                      <SelectTrigger className="w-full sm:w-52">
+                        <SelectValue />
+                      </SelectTrigger>
+
+                      <SelectContent>
+                        {STATUS_OPTIONS.map(
+                          (option) => (
+                            <SelectItem
+                              key={option.value}
+                              value={option.value}
+                            >
+                              {option.label}
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
 
                 <div className="space-y-1">

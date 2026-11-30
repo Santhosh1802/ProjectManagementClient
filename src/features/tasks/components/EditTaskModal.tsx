@@ -29,6 +29,7 @@ import { toast } from "@/components/ui/toast"
 import { useUpdateTaskDetailsMutation } from "@/features/tasks/hooks/useTasksQuery"
 import { useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
 import { useProjectPhasesQuery } from "@/features/projects/hooks/useProjectPhasesQuery"
+import { useProjectWorkflowColumnsQuery } from "@/features/workflow/hooks/useWorkflowColumnsQuery"
 import type { Task, TaskPriority, TaskStatus } from "@/features/tasks/types/task.types"
 import { editTaskSchema, type EditTaskFormValues } from "@/features/tasks/schema/task.schema"
 import TaskDueDateTimePicker from "@/features/tasks/components/create-task/TaskDueDateTimePicker"
@@ -68,6 +69,12 @@ export default function EditTaskModal({
     enabled: open,
   })
 
+  const { data: workflowColumns = [] } = useProjectWorkflowColumnsQuery(
+    task.project.id,
+    false,
+    { enabled: open }
+  )
+
   const {
     register,
     handleSubmit,
@@ -88,6 +95,7 @@ export default function EditTaskModal({
       assignedToId: task.assignedTo.id,
       assigneeIds: getInitialCoAssigneeIds(task),
       phaseId: task.phaseId ?? "",
+      workflowColumnId: task.workflowColumnId ?? "",
       milestone: Boolean(task.milestone),
       startDate: task.startDate ? task.startDate.slice(0, 10) : "",
       dueDate: task.dueDate ? task.dueDate.slice(0, 16).replace("T", " ") : "",
@@ -105,6 +113,7 @@ export default function EditTaskModal({
         assignedToId: task.assignedTo.id,
         assigneeIds: getInitialCoAssigneeIds(task),
         phaseId: task.phaseId ?? "",
+        workflowColumnId: task.workflowColumnId ?? "",
         milestone: Boolean(task.milestone),
         startDate: task.startDate ? task.startDate.slice(0, 10) : "",
         dueDate: task.dueDate ? task.dueDate.slice(0, 16).replace("T", " ") : "",
@@ -206,6 +215,7 @@ export default function EditTaskModal({
         milestone: Boolean(values.milestone),
         phaseId: values.phaseId ? values.phaseId : null,
         clearPhase: !values.phaseId && Boolean(task.phaseId),
+        workflowColumnId: values.workflowColumnId ? values.workflowColumnId : undefined,
         dueDate: formattedDueDate,
       })
 
@@ -311,25 +321,88 @@ export default function EditTaskModal({
             )}
           />
 
-          {/* Status & Priority */}
+          {/* Status / Workflow Stage & Priority */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">Status</label>
-              <Select
-                value={watch("taskStatus")}
-                onValueChange={(val) => setValue("taskStatus", val as TaskStatus, { shouldDirty: true })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="TODO">To Do</SelectItem>
-                  <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                  <SelectItem value="DONE">Completed</SelectItem>
-                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {workflowColumns.length > 0 ? (
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Workflow Stage</label>
+                <Controller
+                  name="workflowColumnId"
+                  control={control}
+                  render={({ field }) => {
+                    const activeCol =
+                      workflowColumns.find((c) => c.id === field.value) ??
+                      workflowColumns.find(
+                        (c) => c.statusCategory === watch("taskStatus")
+                      ) ??
+                      workflowColumns[0]
+
+                    return (
+                      <Select
+                        value={activeCol?.id ?? ""}
+                        onValueChange={(val) => {
+                          const target = workflowColumns.find((c) => c.id === val)
+                          if (target) {
+                            field.onChange(target.id)
+                            setValue("taskStatus", target.statusCategory, {
+                              shouldDirty: true,
+                            })
+                          }
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select stage">
+                            {activeCol?.name ?? task.workflowColumnName ?? "Select stage"}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {workflowColumns.map((col) => {
+                            const isCurrent = task.workflowColumnId === col.id
+                            const strictlyBlocked =
+                              !isCurrent &&
+                              col.enforceWipLimit &&
+                              col.wipLimit != null &&
+                              col.taskCount >= col.wipLimit
+                            return (
+                              <SelectItem
+                                key={col.id}
+                                value={col.id}
+                                disabled={strictlyBlocked}
+                              >
+                                {col.name}
+                                {col.wipLimit != null
+                                  ? ` (${col.taskCount}/${col.wipLimit}${
+                                      strictlyBlocked ? " — Full" : ""
+                                    })`
+                                  : ""}
+                              </SelectItem>
+                            )
+                          })}
+                        </SelectContent>
+                      </Select>
+                    )
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium">Status</label>
+                <Select
+                  value={watch("taskStatus")}
+                  onValueChange={(val) => setValue("taskStatus", val as TaskStatus, { shouldDirty: true })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="TODO">To Do</SelectItem>
+                    <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+                    <SelectItem value="DONE">Completed</SelectItem>
+                    <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Priority</label>

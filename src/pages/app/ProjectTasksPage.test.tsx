@@ -16,6 +16,15 @@ vi.mock("@/features/projects/hooks/useProjectPhasesQuery", () => ({
   useProjectPhasesQuery: vi.fn(() => ({ data: [] })),
 }))
 
+vi.mock("@/features/workflow/hooks/useWorkflowColumnsQuery", () => ({
+  useProjectWorkflowColumnsQuery: vi.fn(() => ({ data: [] })),
+  useCreateWorkflowColumnMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useUpdateWorkflowColumnMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useReorderWorkflowColumnsMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useApplyWorkflowTemplateMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useDeleteWorkflowColumnMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+}))
+
 vi.mock("@/features/tasks/hooks/useTasksQuery", () => ({
   useTasksByProjectQuery: vi.fn(),
   useUpdateTaskStatusMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),

@@ -47,6 +47,7 @@ import {
   useCreateWorkflowRuleMutation,
   useUpdateWorkflowRuleMutation,
 } from "@/features/workflow/hooks/useWorkflowRulesQuery"
+import { useProjectWorkflowColumnsQuery } from "@/features/workflow/hooks/useWorkflowColumnsQuery"
 import type {
   RuleTriggerType,
   RuleCondition,
@@ -76,6 +77,9 @@ export default function WorkflowRuleEditorPage() {
 
   // Load rules for this project to retrieve rule data if in edit mode
   const { data: rules = [], isLoading: isRulesLoading } = useWorkflowRulesQuery(projectId)
+  const { data: workflowColumns = [] } = useProjectWorkflowColumnsQuery(projectId, false, {
+    enabled: Boolean(projectId),
+  })
 
   const createMutation = useCreateWorkflowRuleMutation(projectId || "")
   const updateMutation = useUpdateWorkflowRuleMutation(projectId || "")
@@ -157,6 +161,9 @@ export default function WorkflowRuleEditorPage() {
       const next = [...prev]
       let defaultParams: Record<string, string> = {}
       if (type === "CHANGE_STATUS") defaultParams = { status: "IN_PROGRESS" }
+      if (type === "MOVE_TO_COLUMN") {
+        defaultParams = { columnId: workflowColumns[0]?.id || "" }
+      }
       if (type === "CHANGE_PRIORITY") defaultParams = { priority: "HIGH" }
       if (type === "ASSIGN_TO_USER") {
         const firstMemberId = members[0]?.user?.id || ""
@@ -446,20 +453,29 @@ export default function WorkflowRuleEditorPage() {
                       {/* Field */}
                       <Select
                         value={cond.field}
-                        onValueChange={(val) =>
-                          updateCondition(
-                            idx,
-                            val as ConditionField,
-                            cond.operator,
-                            val === "assignee" ? undefined : cond.value || "TODO"
-                          )
-                        }
+                        onValueChange={(val) => {
+                          const nextField = val as ConditionField
+                          const nextOp: ConditionOperator =
+                            nextField === "assignee" ? "IS_UNASSIGNED" : "EQUALS"
+                          const defaultVal =
+                            nextField === "assignee"
+                              ? undefined
+                              : nextField === "column"
+                                ? workflowColumns[0]?.id || ""
+                                : nextField === "priority"
+                                  ? "HIGH"
+                                  : "TODO"
+                          updateCondition(idx, nextField, nextOp, defaultVal)
+                        }}
                       >
-                        <SelectTrigger className="w-full sm:w-36">
+                        <SelectTrigger className="w-full sm:w-44">
                           <SelectValue placeholder="Field" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="status">Status</SelectItem>
+                          <SelectItem value="status">Status Category</SelectItem>
+                          {workflowColumns.length > 0 && (
+                            <SelectItem value="column">Workflow Column</SelectItem>
+                          )}
                           <SelectItem value="priority">Priority</SelectItem>
                           <SelectItem value="assignee">Assignee</SelectItem>
                         </SelectContent>
@@ -504,8 +520,31 @@ export default function WorkflowRuleEditorPage() {
                           <SelectContent>
                             <SelectItem value="TODO">To Do</SelectItem>
                             <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                            <SelectItem value="REVIEW">Review</SelectItem>
-                            <SelectItem value="DONE">Done</SelectItem>
+                            <SelectItem value="DONE">Completed</SelectItem>
+                            <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+
+                      {cond.field === "column" && (
+                        <Select
+                          value={cond.value || workflowColumns[0]?.id || ""}
+                          onValueChange={(val) =>
+                            updateCondition(idx, cond.field, cond.operator, val ?? "")
+                          }
+                        >
+                          <SelectTrigger className="flex-1">
+                            <SelectValue placeholder="Select Workflow Column">
+                              {workflowColumns.find((c) => c.id === cond.value)?.name ??
+                                "Select Workflow Column"}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {workflowColumns.map((col) => (
+                              <SelectItem key={col.id} value={col.id}>
+                                {col.name} ({col.statusCategory.replace("_", " ")})
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       )}
@@ -597,12 +636,15 @@ export default function WorkflowRuleEditorPage() {
                       value={act.type}
                       onValueChange={(val) => updateActionType(idx, val as ActionType)}
                     >
-                      <SelectTrigger className="w-full sm:w-48">
+                      <SelectTrigger className="w-full sm:w-52">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="CHANGE_PRIORITY">Change Priority</SelectItem>
-                        <SelectItem value="CHANGE_STATUS">Change Status</SelectItem>
+                        <SelectItem value="CHANGE_STATUS">Change Status Category</SelectItem>
+                        {workflowColumns.length > 0 && (
+                          <SelectItem value="MOVE_TO_COLUMN">Move to Workflow Column</SelectItem>
+                        )}
                         <SelectItem value="ASSIGN_TO_USER">Assign to Member</SelectItem>
                         <SelectItem value="SEND_NOTIFICATION">Send Notification</SelectItem>
                       </SelectContent>
@@ -620,8 +662,30 @@ export default function WorkflowRuleEditorPage() {
                         <SelectContent>
                           <SelectItem value="TODO">To Do</SelectItem>
                           <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                          <SelectItem value="REVIEW">Review</SelectItem>
-                          <SelectItem value="DONE">Done</SelectItem>
+                          <SelectItem value="DONE">Completed</SelectItem>
+                          <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+
+                    {/* Parameter: Workflow Column */}
+                    {act.type === "MOVE_TO_COLUMN" && (
+                      <Select
+                        value={act.parameters.columnId || workflowColumns[0]?.id || ""}
+                        onValueChange={(val) => updateActionParam(idx, "columnId", val ?? "")}
+                      >
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Select Workflow Column">
+                            {workflowColumns.find((c) => c.id === act.parameters.columnId)?.name ??
+                              "Select Workflow Column"}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {workflowColumns.map((col) => (
+                            <SelectItem key={col.id} value={col.id}>
+                              {col.name} ({col.statusCategory.replace("_", " ")})
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     )}

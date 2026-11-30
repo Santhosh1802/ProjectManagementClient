@@ -2,15 +2,18 @@ import { useState } from "react"
 import {
   CalendarDays,
   Clock3,
+  Columns3,
   Diamond,
   FolderKanban,
   GripVertical,
+  Lock,
   MoreHorizontal,
   MoveRight,
   UserRound,
 } from "lucide-react"
 
 import type { Task, TaskStatus } from "@/features/tasks/types/task.types"
+import type { WorkflowColumn } from "@/features/workflow/types/workflowColumn.types"
 import StatusBadge from "@/components/common/StatusBadge"
 import {
   getEffectiveAssignees,
@@ -32,11 +35,14 @@ import {
 interface TaskKanbanCardProps {
   task: Task
   isDragging?: boolean
+  workflowColumns?: WorkflowColumn[]
+  showCustomColumnBadge?: boolean
   onDragStart: (e: React.DragEvent, task: Task) => void
   onDragEnd: (e: React.DragEvent) => void
   onView?: (task: Task) => void
   onDelete?: (task: Task) => void
   onStatusChange?: (taskId: string, newStatus: TaskStatus) => void
+  onMoveToColumn?: (taskId: string, column: WorkflowColumn) => void
 }
 
 const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
@@ -45,6 +51,13 @@ const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: "DONE", label: "Completed" },
   { value: "CANCELLED", label: "Cancelled" },
 ]
+
+const CANONICAL_LABELS: Record<string, string> = {
+  TODO: "to do",
+  IN_PROGRESS: "in progress",
+  DONE: "completed",
+  CANCELLED: "cancelled",
+}
 
 function getInitials(firstName?: string, lastName?: string) {
   return `${firstName?.charAt(0) ?? ""}${lastName?.charAt(0) ?? ""}`.toUpperCase()
@@ -74,15 +87,24 @@ function isOverdue(date: string | null, status: string) {
 export default function TaskKanbanCard({
   task,
   isDragging = false,
+  workflowColumns,
+  showCustomColumnBadge = false,
   onDragStart,
   onDragEnd,
   onView,
   onDelete,
   onStatusChange,
+  onMoveToColumn,
 }: TaskKanbanCardProps) {
   const [isHovered, setIsHovered] = useState(false)
   const assignedUser = task.assignedTo
   const overdue = isOverdue(task.dueDate, task.taskStatus)
+
+  const hasCustomStageBadge =
+    showCustomColumnBadge &&
+    Boolean(task.workflowColumnName) &&
+    task.workflowColumnName!.trim().toLowerCase() !==
+      (CANONICAL_LABELS[task.taskStatus] ?? "")
 
   return (
     <div
@@ -150,36 +172,80 @@ export default function TaskKanbanCard({
               }
             />
 
-            <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuContent align="end" className="w-52">
               {onView && (
                 <DropdownMenuItem onClick={() => onView(task)}>
                   View task
                 </DropdownMenuItem>
               )}
 
-              {onStatusChange && (
+              {workflowColumns && workflowColumns.length > 0 && onMoveToColumn ? (
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className="gap-2">
                     <MoveRight className="size-3.5" />
-                    <span>Move to</span>
+                    <span>Move to stage</span>
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="w-36">
-                    {STATUS_OPTIONS.map((status) => (
-                      <DropdownMenuItem
-                        key={status.value}
-                        disabled={task.taskStatus === status.value}
-                        onClick={() => onStatusChange(task.id, status.value)}
-                        className={
-                          task.taskStatus === status.value
-                            ? "font-semibold text-primary"
-                            : ""
-                        }
-                      >
-                        {status.label}
-                      </DropdownMenuItem>
-                    ))}
+                  <DropdownMenuSubContent className="w-52">
+                    {workflowColumns.map((col) => {
+                      const isCurrent = task.workflowColumnId === col.id
+                      const strictlyBlocked =
+                        !isCurrent &&
+                        col.enforceWipLimit &&
+                        col.wipLimit != null &&
+                        col.taskCount >= col.wipLimit
+
+                      return (
+                        <DropdownMenuItem
+                          key={col.id}
+                          disabled={isCurrent || strictlyBlocked}
+                          onClick={() => onMoveToColumn(task.id, col)}
+                          className={`justify-between gap-2 ${
+                            isCurrent ? "font-semibold text-primary" : ""
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5 truncate">
+                            <span
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: col.color || "#64748b" }}
+                            />
+                            <span className="truncate">{col.name}</span>
+                          </span>
+                          {col.wipLimit != null && (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground">
+                              {strictlyBlocked && <Lock className="size-2.5 text-destructive" />}
+                              {col.taskCount}/{col.wipLimit}
+                            </span>
+                          )}
+                        </DropdownMenuItem>
+                      )
+                    })}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
+              ) : (
+                onStatusChange && (
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger className="gap-2">
+                      <MoveRight className="size-3.5" />
+                      <span>Move to</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className="w-36">
+                      {STATUS_OPTIONS.map((status) => (
+                        <DropdownMenuItem
+                          key={status.value}
+                          disabled={task.taskStatus === status.value}
+                          onClick={() => onStatusChange(task.id, status.value)}
+                          className={
+                            task.taskStatus === status.value
+                              ? "font-semibold text-primary"
+                              : ""
+                          }
+                        >
+                          {status.label}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                )
               )}
 
               {onDelete && (
@@ -203,7 +269,7 @@ export default function TaskKanbanCard({
         {task.title}
       </h4>
 
-      {(task.milestone || task.phaseName) && (
+      {(task.milestone || task.phaseName || hasCustomStageBadge) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {task.milestone && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
@@ -218,6 +284,15 @@ export default function TaskKanbanCard({
                 style={{ backgroundColor: task.phaseColor || "#6366f1" }}
               />
               <span className="truncate">{task.phaseName}</span>
+            </span>
+          )}
+          {hasCustomStageBadge && (
+            <span className="inline-flex max-w-[150px] items-center gap-1 truncate rounded-full border border-border/80 bg-background px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+              <Columns3
+                className="size-2.5 shrink-0"
+                style={{ color: task.workflowColumnColor || undefined }}
+              />
+              <span className="truncate">{task.workflowColumnName}</span>
             </span>
           )}
         </div>

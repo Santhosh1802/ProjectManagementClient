@@ -47,6 +47,7 @@ export default function CreateTaskPage() {
     statusParam && VALID_STATUSES.includes(statusParam) ? statusParam : undefined
 
   const defaultProjectId = searchParams.get("projectId") || undefined
+  const defaultColumnId = searchParams.get("columnId") || undefined
 
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([])
   const [projectsLoading, setProjectsLoading] = useState(false)
@@ -165,6 +166,7 @@ export default function CreateTaskPage() {
       dueDate: formatDueDateForSubmission(values.dueDate),
       milestone: Boolean(values.milestone),
       phaseId: values.phaseId ? values.phaseId : null,
+      workflowColumnId: values.workflowColumnId ? values.workflowColumnId : null,
       projectId: values.projectId,
       assignedToId: values.assignedToId,
       assigneeIds: uniqueAssigneeIds,
@@ -227,6 +229,7 @@ export default function CreateTaskPage() {
             <CreateTaskForm
               defaultProjectId={defaultProjectId}
               defaultStatus={defaultStatus}
+              defaultColumnId={defaultColumnId}
               projects={projects}
               projectsLoading={projectsLoading}
               onProjectSearch={handleProjectSearch}

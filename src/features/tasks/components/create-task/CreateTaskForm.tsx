@@ -36,10 +36,12 @@ import type { CreateTaskFormValues } from "@/features/tasks/schema/task.schema"
 import type { Task, TaskStatus } from "@/features/tasks/types/task.types"
 import { useProjectDetailQuery, useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
 import { useProjectPhasesQuery } from "@/features/projects/hooks/useProjectPhasesQuery"
+import { useProjectWorkflowColumnsQuery } from "@/features/workflow/hooks/useWorkflowColumnsQuery"
 
 interface CreateTaskFormProps {
   defaultProjectId?: string
   defaultStatus?: TaskStatus
+  defaultColumnId?: string
   onCreated?: (task: Task) => void
   onCancel?: () => void
 
@@ -59,6 +61,7 @@ interface CreateTaskFormProps {
 export default function CreateTaskForm({
   defaultProjectId,
   defaultStatus,
+  defaultColumnId,
   onCreated,
   onCancel,
   projects = [],
@@ -79,6 +82,7 @@ export default function CreateTaskForm({
       assignedToId: "",
       assigneeIds: [],
       phaseId: "",
+      workflowColumnId: defaultColumnId ?? "",
       milestone: false,
       startDate: "",
       dueDate: "",
@@ -108,6 +112,11 @@ export default function CreateTaskForm({
     name: "startDate",
   })
 
+  const selectedTaskStatus = useWatch({
+    control,
+    name: "taskStatus",
+  })
+
   const prevProjectIdRef = useRef(selectedProjectId)
 
   // Fetch project members, project detail (owner), and project phases for the selected project
@@ -129,6 +138,12 @@ export default function CreateTaskForm({
   const { data: projectPhases = [] } = useProjectPhasesQuery(selectedProjectId, {
     enabled: Boolean(selectedProjectId),
   })
+
+  const { data: workflowColumns = [] } = useProjectWorkflowColumnsQuery(
+    selectedProjectId,
+    false,
+    { enabled: Boolean(selectedProjectId) }
+  )
 
   // Derive assignable users exclusively from the selected project (owner + members)
   const projectAssignees = useMemo(() => {
@@ -176,13 +191,14 @@ export default function CreateTaskForm({
     return Array.from(memberMap.values())
   }, [selectedProjectId, projectDetail, membersData])
 
-  // Reset assignees and phase when selected project changes
+  // Reset assignees, phase, and workflow column when selected project changes
   useEffect(() => {
     if (prevProjectIdRef.current !== selectedProjectId) {
       if (prevProjectIdRef.current) {
         setValue("assignedToId", "", { shouldValidate: false })
         setValue("assigneeIds", [], { shouldValidate: false })
         setValue("phaseId", "", { shouldValidate: false })
+        setValue("workflowColumnId", "", { shouldValidate: false })
       }
       prevProjectIdRef.current = selectedProjectId
     }
@@ -204,6 +220,15 @@ export default function CreateTaskForm({
     })
   }, [defaultStatus, setValue])
 
+  useEffect(() => {
+    if (!defaultColumnId || workflowColumns.length === 0) return
+    const matched = workflowColumns.find((c) => c.id === defaultColumnId)
+    if (matched) {
+      setValue("workflowColumnId", matched.id, { shouldValidate: true })
+      setValue("taskStatus", matched.statusCategory, { shouldValidate: true })
+    }
+  }, [defaultColumnId, workflowColumns, setValue])
+
   const handleSubmit = async (
     values: CreateTaskFormValues,
   ) => {
@@ -223,6 +248,7 @@ export default function CreateTaskForm({
         assignedToId: "",
         assigneeIds: [],
         phaseId: "",
+        workflowColumnId: defaultColumnId ?? "",
         milestone: false,
         startDate: "",
         dueDate: "",
@@ -345,12 +371,72 @@ export default function CreateTaskForm({
         )}
       />
 
-      {/* Status + Priority */}
+      {/* Status / Workflow Stage + Priority */}
       <div className="grid gap-6 md:grid-cols-2">
-        <TaskStatusSelect
-          control={form.control}
-          disabled={isSubmitting}
-        />
+        {workflowColumns.length > 0 ? (
+          <Field>
+            <FieldLabel htmlFor="task-workflow-stage">Workflow stage</FieldLabel>
+            <Controller
+              name="workflowColumnId"
+              control={form.control}
+              render={({ field }) => {
+                const activeMatch =
+                  workflowColumns.find((c) => c.id === field.value) ??
+                  workflowColumns.find((c) => c.statusCategory === selectedTaskStatus) ??
+                  workflowColumns[0]
+
+                return (
+                  <Select
+                    value={activeMatch?.id ?? ""}
+                    onValueChange={(val) => {
+                      const col = workflowColumns.find((c) => c.id === val)
+                      if (col) {
+                        field.onChange(col.id)
+                        setValue("taskStatus", col.statusCategory, {
+                          shouldValidate: true,
+                        })
+                      }
+                    }}
+                    disabled={isSubmitting || !selectedProjectId}
+                  >
+                    <SelectTrigger id="task-workflow-stage" className="w-full">
+                      <SelectValue placeholder="Select workflow stage">
+                        {activeMatch ? activeMatch.name : "Select workflow stage"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {workflowColumns.map((col) => {
+                        const strictlyFull =
+                          col.enforceWipLimit &&
+                          col.wipLimit != null &&
+                          col.taskCount >= col.wipLimit
+                        return (
+                          <SelectItem
+                            key={col.id}
+                            value={col.id}
+                            disabled={strictlyFull}
+                          >
+                            {col.name}
+                            {col.wipLimit != null
+                              ? ` (${col.taskCount}/${col.wipLimit}${
+                                  strictlyFull ? " — Full" : ""
+                                })`
+                              : ""}
+                          </SelectItem>
+                        )
+                      })}
+                    </SelectContent>
+                  </Select>
+                )
+              }}
+            />
+          </Field>
+        ) : (
+          <TaskStatusSelect
+            control={form.control}
+            disabled={isSubmitting}
+          />
+        )}
 
         <TaskPrioritySelect
           control={form.control}

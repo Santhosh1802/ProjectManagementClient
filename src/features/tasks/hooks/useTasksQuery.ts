@@ -84,6 +84,7 @@ export function useCreateTaskMutation() {
       void queryClient.invalidateQueries({ queryKey: taskKeys.all })
       if (data?.project?.id) {
         void queryClient.invalidateQueries({ queryKey: projectKeys.detail(data.project.id) })
+        void queryClient.invalidateQueries({ queryKey: [...projectKeys.detail(data.project.id), "workflow-columns"] })
       }
     },
   })
@@ -101,6 +102,7 @@ export function useUpdateTaskStatusMutation() {
       }
       if (data?.project?.id) {
         void queryClient.invalidateQueries({ queryKey: projectKeys.detail(data.project.id) })
+        void queryClient.invalidateQueries({ queryKey: [...projectKeys.detail(data.project.id), "workflow-columns"] })
         void queryClient.invalidateQueries({ queryKey: activityKeys.byProject(data.project.id) })
       }
     },
@@ -119,6 +121,7 @@ export function useUpdateTaskDetailsMutation() {
       }
       if (data?.project?.id) {
         void queryClient.invalidateQueries({ queryKey: projectKeys.detail(data.project.id) })
+        void queryClient.invalidateQueries({ queryKey: [...projectKeys.detail(data.project.id), "workflow-columns"] })
       }
     },
   })

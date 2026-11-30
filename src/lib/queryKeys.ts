@@ -6,6 +6,8 @@ export const projectKeys = {
   detail: (id: string | number) => [...projectKeys.details(), id] as const,
   members: (projectId: string | number) => [...projectKeys.detail(projectId), "members"] as const,
   phases: (projectId: string | number) => [...projectKeys.detail(projectId), "phases"] as const,
+  workflowColumns: (projectId: string | number, includeArchived = false) =>
+    [...projectKeys.detail(projectId), "workflow-columns", { includeArchived }] as const,
 }
 
 export const taskKeys = {

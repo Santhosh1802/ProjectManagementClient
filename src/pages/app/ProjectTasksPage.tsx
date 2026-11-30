@@ -12,6 +12,7 @@ import {
   List,
   Loader2,
   Plus,
+  SlidersHorizontal,
   Table as TableIcon,
   Workflow,
 } from "lucide-react"
@@ -48,6 +49,9 @@ import {
 } from "@/features/tasks/hooks/useTasksQuery"
 import { useProjectDetailQuery } from "@/features/projects/hooks/useProjectsQuery"
 import { useProjectPhasesQuery } from "@/features/projects/hooks/useProjectPhasesQuery"
+import { useProjectWorkflowColumnsQuery } from "@/features/workflow/hooks/useWorkflowColumnsQuery"
+import type { WorkflowColumn } from "@/features/workflow/types/workflowColumn.types"
+import WorkflowColumnsConfigSection from "@/features/workflow/components/WorkflowColumnsConfigSection"
 import { useAppSelector } from "@/hooks/redux-hooks"
 import { getApiErrorMessage } from "@/lib/apiError"
 import { downloadCsv } from "@/lib/csvExport"
@@ -84,7 +88,9 @@ export default function ProjectTasksPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL")
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("ALL")
   const [phaseFilter, setPhaseFilter] = useState<string>("ALL")
+  const [columnFilter, setColumnFilter] = useState<string>("ALL")
   const [managePhasesOpen, setManagePhasesOpen] = useState(false)
+  const [manageWorkflowOpen, setManageWorkflowOpen] = useState(false)
   const [sortBy, setSortBy] = useState<SortField>("createdAt")
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc")
 
@@ -95,6 +101,11 @@ export default function ProjectTasksPage() {
   const { data: projectPhases = [] } = useProjectPhasesQuery(projectId, {
     enabled: Boolean(projectId),
   })
+  const { data: workflowColumns = [] } = useProjectWorkflowColumnsQuery(
+    projectId,
+    false,
+    { enabled: Boolean(projectId) }
+  )
 
   // Fetch project tasks with pagination via React Query
   const {
@@ -114,6 +125,7 @@ export default function ProjectTasksPage() {
 
   const canManagePhases =
     currentUser?.user_role === "ADMIN" ||
+    currentUser?.user_role === "SUPER_ADMIN" ||
     Boolean(project?.owner?.id && currentUser?.id === project.owner.id)
 
   const tasks = tasksPageData?.content ?? []
@@ -160,7 +172,16 @@ export default function ProjectTasksPage() {
           ? !t.phaseId
           : t.phaseId === phaseFilter)
 
-      return matchesSearch && matchesStatus && matchesPriority && matchesPhase
+      const matchesColumn =
+        columnFilter === "ALL" || t.workflowColumnId === columnFilter
+
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesPriority &&
+        matchesPhase &&
+        matchesColumn
+      )
     })
 
     list.sort((a, b) => {
@@ -183,7 +204,7 @@ export default function ProjectTasksPage() {
     })
 
     return list
-  }, [tasks, search, statusFilter, priorityFilter, phaseFilter, sortBy, sortOrder])
+  }, [tasks, search, statusFilter, priorityFilter, phaseFilter, columnFilter, sortBy, sortOrder])
 
   const handleTaskDelete = async (task: Task) => {
     const confirmed = window.confirm(
@@ -207,7 +228,11 @@ export default function ProjectTasksPage() {
     }
   }
 
-  const handleTaskStatusChange = async (taskId: string, newStatus: TaskStatus) => {
+  const handleTaskStatusChange = async (
+    taskId: string,
+    newStatus: TaskStatus,
+    targetColumn?: WorkflowColumn
+  ) => {
     const previousTask = tasks.find((t) => t.id === taskId)
     if (!previousTask) return
 
@@ -215,6 +240,7 @@ export default function ProjectTasksPage() {
       await updateStatusMutation.mutateAsync({
         id: taskId,
         status: newStatus,
+        workflowColumnId: targetColumn?.id,
       })
       if (newStatus === "DONE") {
         try {
@@ -227,10 +253,22 @@ export default function ProjectTasksPage() {
           // ignore confetti error
         }
       }
+      const destinationLabel = targetColumn?.name ?? newStatus.replace("_", " ")
+      const currentInTarget = targetColumn
+        ? tasks.filter((t) => t.id !== taskId && t.workflowColumnId === targetColumn.id).length + 1
+        : 0
+      const softWipExceeded =
+        targetColumn &&
+        !targetColumn.enforceWipLimit &&
+        targetColumn.wipLimit != null &&
+        currentInTarget > targetColumn.wipLimit
+
       toast.add({
-        type: "success",
-        title: `Task moved to ${newStatus.replace("_", " ")}`,
-        description: `"${previousTask.title}" updated successfully.`,
+        type: softWipExceeded ? "warning" : "success",
+        title: `Task moved to ${destinationLabel}`,
+        description: softWipExceeded
+          ? `"${previousTask.title}" moved — soft WIP limit exceeded (${currentInTarget}/${targetColumn.wipLimit}).`
+          : `"${previousTask.title}" updated successfully.`,
       })
     } catch (err) {
       toast.add({
@@ -303,6 +341,7 @@ export default function ProjectTasksPage() {
     downloadCsv(`${slug || "project"}-tasks-export.csv`, filteredTasks, [
       { header: "Title", accessor: (t) => t.title },
       { header: "Project", accessor: (t) => t.project?.name ?? project?.name ?? "" },
+      { header: "Workflow Stage", accessor: (t) => t.workflowColumnName ?? t.taskStatus },
       { header: "Status", accessor: (t) => t.taskStatus },
       { header: "Priority", accessor: (t) => t.taskPriority },
       {
@@ -348,6 +387,18 @@ export default function ProjectTasksPage() {
           className="mb-0"
           actions={
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              {canManagePhases && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setManageWorkflowOpen(true)}
+                  className="h-8 gap-1.5 text-xs"
+                >
+                  <SlidersHorizontal className="size-3.5" />
+                  <span>Board Workflow</span>
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -486,6 +537,46 @@ export default function ProjectTasksPage() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Stage / Workflow Column Dropdown */}
+            {workflowColumns.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger render={
+                  <Button variant="outline" size="sm" className="h-9 gap-1 text-xs">
+                    Stage:{" "}
+                    {columnFilter === "ALL"
+                      ? "All"
+                      : workflowColumns.find((c) => c.id === columnFilter)?.name ?? "Selected"}
+                  </Button>
+                } />
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem
+                    onClick={() => setColumnFilter("ALL")}
+                    className="justify-between text-xs"
+                  >
+                    All workflow stages
+                    {columnFilter === "ALL" && <Check className="size-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {workflowColumns.map((col) => (
+                    <DropdownMenuItem
+                      key={col.id}
+                      onClick={() => setColumnFilter(col.id)}
+                      className="justify-between gap-2 text-xs"
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span
+                          className="size-2 rounded-full shrink-0"
+                          style={{ backgroundColor: col.color || "#64748b" }}
+                        />
+                        <span className="truncate">{col.name}</span>
+                      </span>
+                      {columnFilter === col.id && <Check className="size-3.5 text-primary" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
             {/* Phase Dropdown */}
             {projectPhases.length > 0 && (
@@ -659,7 +750,16 @@ export default function ProjectTasksPage() {
           <AlertTitle>Unable to load tasks</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
-      ) : filteredTasks.length === 0 ? (
+      ) : filteredTasks.length === 0 &&
+        !(
+          view === "kanban" &&
+          workflowColumns.length > 0 &&
+          !search.trim() &&
+          statusFilter === "ALL" &&
+          priorityFilter === "ALL" &&
+          phaseFilter === "ALL" &&
+          columnFilter === "ALL"
+        ) ? (
         <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed bg-card px-6 py-12 text-center">
           <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted">
             <CircleUserRound className="size-6 text-muted-foreground" />
@@ -720,11 +820,18 @@ export default function ProjectTasksPage() {
           {view === "kanban" && (
             <TaskKanbanBoard
               tasks={filteredTasks}
+              columns={workflowColumns}
+              canConfigureBoard={canManagePhases}
+              onConfigureBoard={() => setManageWorkflowOpen(true)}
               onViewTask={(t: Task) => navigate(`/app/tasks/${t.id}`)}
               onDeleteTask={handleTaskDelete}
               onStatusChange={handleTaskStatusChange}
-              onAddTask={(status: TaskStatus) =>
-                navigate(`/app/tasks/create?projectId=${projectId}&status=${status}`)
+              onAddTask={(status: TaskStatus, columnId?: string) =>
+                navigate(
+                  `/app/tasks/create?projectId=${projectId}&status=${status}${
+                    columnId ? `&columnId=${columnId}` : ""
+                  }`
+                )
               }
             />
           )}
@@ -752,6 +859,25 @@ export default function ProjectTasksPage() {
           )}
         </>
       )}
+
+      {/* Manage Workflow Columns & WIP Limits Dialog */}
+      <Dialog open={manageWorkflowOpen} onOpenChange={setManageWorkflowOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Configure Kanban Workflow &amp; WIP Limits</DialogTitle>
+            <DialogDescription>
+              Customize workflow columns, apply enterprise presets, and configure soft or strict Work-In-Progress limits.
+            </DialogDescription>
+          </DialogHeader>
+          {projectId && (
+            <WorkflowColumnsConfigSection
+              projectId={projectId}
+              canManage={canManagePhases}
+              embedded
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Manage Phases Dialog */}
       <Dialog open={managePhasesOpen} onOpenChange={setManagePhasesOpen}>

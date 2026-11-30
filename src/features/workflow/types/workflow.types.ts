@@ -4,7 +4,7 @@ export type RuleTriggerType =
   | "TASK_ASSIGNED"
   | "TASK_DUE_DATE_CHANGED"
 
-export type ConditionField = "status" | "priority" | "assignee"
+export type ConditionField = "status" | "column" | "priority" | "assignee"
 
 export type ConditionOperator =
   | "EQUALS"
@@ -20,6 +20,7 @@ export interface RuleCondition {
 
 export type ActionType =
   | "CHANGE_STATUS"
+  | "MOVE_TO_COLUMN"
   | "CHANGE_PRIORITY"
   | "ASSIGN_TO_USER"
   | "SEND_NOTIFICATION"
