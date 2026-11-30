@@ -16,6 +16,8 @@ const taskPriorities = [
   "URGENT",
 ] as const
 
+const SCHEDULE_DATE_REGEX = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/
+
 export const createTaskSchema = z.object({
   title: z
     .string()
@@ -49,6 +51,19 @@ export const createTaskSchema = z.object({
 
   assigneeIds: z.array(z.string()).optional(),
 
+  phaseId: z.string().optional(),
+
+  milestone: z.boolean().optional(),
+
+  startDate: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (val) => !val || SCHEDULE_DATE_REGEX.test(val),
+      "Please select a valid start date.",
+    ),
+
   dueDate: z
     .string()
     .trim()
@@ -57,7 +72,19 @@ export const createTaskSchema = z.object({
       /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/,
       "Please select a valid due date and time.",
     ),
-})
+}).refine(
+  (data) => {
+    if (!data.startDate || !data.dueDate) return true
+    const start = new Date(data.startDate.replace(" ", "T")).getTime()
+    const due = new Date(data.dueDate.replace(" ", "T")).getTime()
+    if (Number.isNaN(start) || Number.isNaN(due)) return true
+    return start <= due
+  },
+  {
+    message: "Start date must be on or before due date.",
+    path: ["startDate"],
+  }
+)
 
 export type CreateTaskFormValues = z.infer<typeof createTaskSchema>
 
@@ -94,6 +121,19 @@ export const editTaskSchema = z.object({
 
   assigneeIds: z.array(z.string()).optional(),
 
+  phaseId: z.string().optional(),
+
+  milestone: z.boolean().optional(),
+
+  startDate: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (val) => !val || SCHEDULE_DATE_REGEX.test(val),
+      "Please select a valid start date.",
+    ),
+
   dueDate: z
     .string()
     .trim()
@@ -102,7 +142,19 @@ export const editTaskSchema = z.object({
       /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/,
       "Please select a valid due date and time.",
     ),
-})
+}).refine(
+  (data) => {
+    if (!data.startDate || !data.dueDate) return true
+    const start = new Date(data.startDate.replace(" ", "T")).getTime()
+    const due = new Date(data.dueDate.replace(" ", "T")).getTime()
+    if (Number.isNaN(start) || Number.isNaN(due)) return true
+    return start <= due
+  },
+  {
+    message: "Start date must be on or before due date.",
+    path: ["startDate"],
+  }
+)
 
 export type EditTaskFormValues = z.infer<typeof editTaskSchema>
 

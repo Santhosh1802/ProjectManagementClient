@@ -5,6 +5,7 @@ export const projectKeys = {
   details: () => [...projectKeys.all, "detail"] as const,
   detail: (id: string | number) => [...projectKeys.details(), id] as const,
   members: (projectId: string | number) => [...projectKeys.detail(projectId), "members"] as const,
+  phases: (projectId: string | number) => [...projectKeys.detail(projectId), "phases"] as const,
 }
 
 export const taskKeys = {

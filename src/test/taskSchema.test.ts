@@ -105,4 +105,41 @@ describe("Task Zod Schemas", () => {
       expect(result.success).toBe(false)
     })
   })
+
+  describe("schedule date ordering, milestone & phaseId", () => {
+    it("accepts valid startDate <= dueDate, milestone, and phaseId", () => {
+      const result = createTaskSchema.safeParse({
+        title: "Design Sprint Kickoff",
+        description: "Kick off sprint planning and review scope",
+        taskStatus: "TODO" as const,
+        taskPriority: "HIGH" as const,
+        projectId: "proj-1",
+        assignedToId: "user-1",
+        phaseId: "phase-1",
+        milestone: true,
+        startDate: "2026-11-01",
+        dueDate: "2026-11-05 17:00",
+      })
+      expect(result.success).toBe(true)
+    })
+
+    it("rejects startDate after dueDate", () => {
+      const result = editTaskSchema.safeParse({
+        title: "Out of order schedule",
+        description: "Validate chronological date bounds",
+        taskStatus: "IN_PROGRESS" as const,
+        taskPriority: "MEDIUM" as const,
+        projectId: "proj-1",
+        assignedToId: "user-1",
+        startDate: "2026-11-10",
+        dueDate: "2026-11-05 12:00",
+      })
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues[0].message).toContain(
+          "Start date must be on or before due date"
+        )
+      }
+    })
+  })
 })

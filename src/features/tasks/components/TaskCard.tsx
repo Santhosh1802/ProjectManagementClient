@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   Clock3,
+  Diamond,
   MoreHorizontal,
   UserRound,
 } from "lucide-react"
@@ -88,6 +89,21 @@ export default function TaskCard({
             {isBlocked && (
               <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">
                 Blocked
+              </span>
+            )}
+            {task.milestone && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                <Diamond className="size-2.5 shrink-0" />
+                Milestone
+              </span>
+            )}
+            {task.phaseName && (
+              <span className="inline-flex max-w-[140px] items-center gap-1 truncate rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-foreground">
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: task.phaseColor || "#6366f1" }}
+                />
+                <span className="truncate">{task.phaseName}</span>
               </span>
             )}
             <SubtaskProgressBadge

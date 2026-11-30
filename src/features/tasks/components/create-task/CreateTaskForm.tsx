@@ -1,10 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Diamond } from "lucide-react"
 import { useEffect, useMemo, useRef } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { submitFormOnModEnter, toAriaKeyShortcuts } from "@/lib/keyboard"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker } from "@/components/ui/date-picker"
 import {
   Field,
   FieldDescription,
@@ -12,6 +15,13 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 
 import AssigneeSelect from "@/features/tasks/components/create-task/AssigneeSelect"
@@ -25,6 +35,7 @@ import { createTaskSchema } from "@/features/tasks/schema/task.schema"
 import type { CreateTaskFormValues } from "@/features/tasks/schema/task.schema"
 import type { Task, TaskStatus } from "@/features/tasks/types/task.types"
 import { useProjectDetailQuery, useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
+import { useProjectPhasesQuery } from "@/features/projects/hooks/useProjectPhasesQuery"
 
 interface CreateTaskFormProps {
   defaultProjectId?: string
@@ -67,6 +78,9 @@ export default function CreateTaskForm({
       projectId: defaultProjectId ?? "",
       assignedToId: "",
       assigneeIds: [],
+      phaseId: "",
+      milestone: false,
+      startDate: "",
       dueDate: "",
     },
   })
@@ -89,9 +103,14 @@ export default function CreateTaskForm({
     name: "assignedToId",
   })
 
+  const selectedStartDate = useWatch({
+    control,
+    name: "startDate",
+  })
+
   const prevProjectIdRef = useRef(selectedProjectId)
 
-  // Fetch project members and project detail (owner) for the selected project
+  // Fetch project members, project detail (owner), and project phases for the selected project
   const {
     data: projectDetail,
     isLoading: isProjectDetailLoading,
@@ -106,6 +125,10 @@ export default function CreateTaskForm({
     { projectId: selectedProjectId || "", page: 0, size: 100 },
     { enabled: Boolean(selectedProjectId) }
   )
+
+  const { data: projectPhases = [] } = useProjectPhasesQuery(selectedProjectId, {
+    enabled: Boolean(selectedProjectId),
+  })
 
   // Derive assignable users exclusively from the selected project (owner + members)
   const projectAssignees = useMemo(() => {
@@ -153,12 +176,13 @@ export default function CreateTaskForm({
     return Array.from(memberMap.values())
   }, [selectedProjectId, projectDetail, membersData])
 
-  // Reset assignees when selected project changes
+  // Reset assignees and phase when selected project changes
   useEffect(() => {
     if (prevProjectIdRef.current !== selectedProjectId) {
       if (prevProjectIdRef.current) {
         setValue("assignedToId", "", { shouldValidate: false })
         setValue("assigneeIds", [], { shouldValidate: false })
+        setValue("phaseId", "", { shouldValidate: false })
       }
       prevProjectIdRef.current = selectedProjectId
     }
@@ -198,6 +222,9 @@ export default function CreateTaskForm({
         projectId: defaultProjectId ?? "",
         assignedToId: "",
         assigneeIds: [],
+        phaseId: "",
+        milestone: false,
+        startDate: "",
         dueDate: "",
       })
     } catch (error) {
@@ -331,13 +358,105 @@ export default function CreateTaskForm({
         />
       </div>
 
-      {/* Due date */}
-      <TaskDueDateTimePicker
-        control={form.control}
-        disabled={isSubmitting}
-        minDate={projectDetail?.startDate ? projectDetail.startDate.split("T")[0] : undefined}
-        maxDate={projectDetail?.dueDate ? projectDetail.dueDate.split("T")[0] : undefined}
-      />
+      {/* Schedule Dates + Phase + Milestone */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Field data-invalid={!!errors.startDate}>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel htmlFor="task-start-date">Start date (optional)</FieldLabel>
+            {selectedStartDate && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 px-1.5 text-[11px]"
+                onClick={() => setValue("startDate", "", { shouldValidate: true })}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+          <Controller
+            name="startDate"
+            control={form.control}
+            render={({ field }) => (
+              <DatePicker
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                disabled={isSubmitting}
+                minDate={projectDetail?.startDate ? projectDetail.startDate.split("T")[0] : undefined}
+                maxDate={projectDetail?.dueDate ? projectDetail.dueDate.split("T")[0] : undefined}
+                placeholder="Select start date (optional)"
+              />
+            )}
+          />
+          {errors.startDate && <FieldError errors={[errors.startDate]} />}
+        </Field>
+
+        <TaskDueDateTimePicker
+          control={form.control}
+          disabled={isSubmitting}
+          minDate={projectDetail?.startDate ? projectDetail.startDate.split("T")[0] : undefined}
+          maxDate={projectDetail?.dueDate ? projectDetail.dueDate.split("T")[0] : undefined}
+        />
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 items-start">
+        <Field>
+          <FieldLabel htmlFor="task-phase">Phase / Sprint (optional)</FieldLabel>
+          <Controller
+            name="phaseId"
+            control={form.control}
+            render={({ field }) => {
+              const selectedPhase = projectPhases.find((p) => p.id === field.value)
+              return (
+                <Select
+                  value={field.value || "__NONE__"}
+                  onValueChange={(val) =>
+                    field.onChange(!val || val === "__NONE__" ? "" : val)
+                  }
+                  disabled={isSubmitting || !selectedProjectId}
+                >
+                  <SelectTrigger id="task-phase" className="w-full">
+                    <SelectValue placeholder="No phase assigned">
+                      {selectedPhase ? selectedPhase.name : "No phase assigned"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NONE__">No phase assigned</SelectItem>
+                    {projectPhases.map((phase) => (
+                      <SelectItem key={phase.id} value={phase.id}>
+                        {phase.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+            }}
+          />
+        </Field>
+
+        <div className="flex items-center gap-3 rounded-lg border bg-muted/20 p-3 md:mt-6">
+          <Controller
+            name="milestone"
+            control={form.control}
+            render={({ field }) => (
+              <Checkbox
+                id="task-milestone"
+                checked={Boolean(field.value)}
+                disabled={isSubmitting}
+                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+              />
+            )}
+          />
+          <label
+            htmlFor="task-milestone"
+            className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"
+          >
+            <Diamond className="size-4 text-amber-500" />
+            <span>Mark task as a milestone</span>
+          </label>
+        </div>
+      </div>
 
       {/* Actions */}
       <div className="flex flex-col-reverse gap-2 border-t pt-6 sm:flex-row sm:justify-end">

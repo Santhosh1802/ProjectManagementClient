@@ -12,10 +12,15 @@ vi.mock("@/features/projects/hooks/useProjectsQuery", () => ({
   useProjectDetailQuery: vi.fn(),
 }))
 
+vi.mock("@/features/projects/hooks/useProjectPhasesQuery", () => ({
+  useProjectPhasesQuery: vi.fn(() => ({ data: [] })),
+}))
+
 vi.mock("@/features/tasks/hooks/useTasksQuery", () => ({
   useTasksByProjectQuery: vi.fn(),
   useUpdateTaskStatusMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useUpdateTaskDetailsMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+  useUpdateTaskScheduleMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useDeleteTaskMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useProjectDependenciesQuery: vi.fn(() => ({ data: [] })),
 }))
@@ -120,7 +125,7 @@ describe("ProjectTasksPage Views & Persistent Pagination", () => {
 
     // Planning Timeline view
     fireEvent.click(screen.getByTitle("Planning Timeline"))
-    expect(screen.getByText("Configure Redis Cache")).toBeInTheDocument()
+    expect(screen.getAllByText("Configure Redis Cache").length).toBeGreaterThan(0)
 
     // Search query that matches 0 items on current page must NOT hide DataPagination
     fireEvent.change(screen.getByPlaceholderText("Search tasks..."), {

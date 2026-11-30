@@ -15,6 +15,7 @@ import type {
   TaskSubtask,
   UpdateSubtaskRequest,
   UpdateTaskDetailsRequest,
+  UpdateTaskScheduleRequest,
   UpdateTaskStatusRequest,
 } from "../types/task.types"
 
@@ -32,7 +33,16 @@ export async function createTask(
       description: request.description,
       taskStatus: request.taskStatus,
       taskPriority: request.taskPriority,
+      ...(request.startDate !== undefined
+        ? { startDate: request.startDate }
+        : {}),
       dueDate: request.dueDate,
+      ...(request.milestone !== undefined
+        ? { milestone: request.milestone }
+        : {}),
+      ...(request.phaseId !== undefined
+        ? { phaseId: request.phaseId }
+        : {}),
       projectId: request.projectId,
       assignedToId: request.assignedToId,
       ...(request.assigneeIds !== undefined
@@ -161,7 +171,22 @@ export async function updateTaskDetails(
       description: request.description,
       taskStatus: request.taskStatus,
       taskPriority: request.taskPriority,
+      ...(request.startDate !== undefined
+        ? { startDate: request.startDate }
+        : {}),
+      ...(request.clearStartDate !== undefined
+        ? { clearStartDate: request.clearStartDate }
+        : {}),
       dueDate: request.dueDate,
+      ...(request.milestone !== undefined
+        ? { milestone: request.milestone }
+        : {}),
+      ...(request.phaseId !== undefined
+        ? { phaseId: request.phaseId }
+        : {}),
+      ...(request.clearPhase !== undefined
+        ? { clearPhase: request.clearPhase }
+        : {}),
       projectId: request.projectId,
       assignedToId: request.assignedToId,
       ...(request.assigneeIds !== undefined
@@ -344,6 +369,21 @@ export async function deleteTaskSubtask(
 ): Promise<boolean> {
   const response = await api.delete<ApiResponse<boolean>>(
     `/tasks/${taskId}/subtasks/${subtaskId}`
+  )
+  return response.data.data
+}
+
+/**
+ * Partially update a task's timeline schedule, milestone status, or phase.
+ * PATCH /api/tasks/{taskId}/schedule
+ */
+export async function updateTaskSchedule(
+  taskId: string,
+  request: UpdateTaskScheduleRequest
+): Promise<Task> {
+  const response = await api.patch<ApiResponse<Task>>(
+    `/tasks/${taskId}/schedule`,
+    request
   )
   return response.data.data
 }

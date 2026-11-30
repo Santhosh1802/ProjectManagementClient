@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2, Pencil } from "lucide-react"
+import { Diamond, Loader2, Pencil } from "lucide-react"
 
 import {
   Dialog,
@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import ShortcutHint from "@/components/common/ShortcutHint"
@@ -26,6 +28,7 @@ import {
 import { toast } from "@/components/ui/toast"
 import { useUpdateTaskDetailsMutation } from "@/features/tasks/hooks/useTasksQuery"
 import { useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
+import { useProjectPhasesQuery } from "@/features/projects/hooks/useProjectPhasesQuery"
 import type { Task, TaskPriority, TaskStatus } from "@/features/tasks/types/task.types"
 import { editTaskSchema, type EditTaskFormValues } from "@/features/tasks/schema/task.schema"
 import TaskDueDateTimePicker from "@/features/tasks/components/create-task/TaskDueDateTimePicker"
@@ -61,6 +64,10 @@ export default function EditTaskModal({
     { enabled: open }
   )
 
+  const { data: projectPhases = [] } = useProjectPhasesQuery(task.project.id, {
+    enabled: open,
+  })
+
   const {
     register,
     handleSubmit,
@@ -80,6 +87,9 @@ export default function EditTaskModal({
       projectId: task.project.id,
       assignedToId: task.assignedTo.id,
       assigneeIds: getInitialCoAssigneeIds(task),
+      phaseId: task.phaseId ?? "",
+      milestone: Boolean(task.milestone),
+      startDate: task.startDate ? task.startDate.slice(0, 10) : "",
       dueDate: task.dueDate ? task.dueDate.slice(0, 16).replace("T", " ") : "",
     },
   })
@@ -94,6 +104,9 @@ export default function EditTaskModal({
         projectId: task.project.id,
         assignedToId: task.assignedTo.id,
         assigneeIds: getInitialCoAssigneeIds(task),
+        phaseId: task.phaseId ?? "",
+        milestone: Boolean(task.milestone),
+        startDate: task.startDate ? task.startDate.slice(0, 10) : "",
         dueDate: task.dueDate ? task.dueDate.slice(0, 16).replace("T", " ") : "",
       })
     }
@@ -170,6 +183,14 @@ export default function EditTaskModal({
         )
       )
 
+      const formattedStartDate = values.startDate?.trim()
+        ? (() => {
+            const datePart = values.startDate.trim().split(" ")[0]
+            const d = new Date(`${datePart}T00:00:00.000Z`)
+            return Number.isNaN(d.getTime()) ? null : d.toISOString()
+          })()
+        : null
+
       const updated = await updateMutation.mutateAsync({
         id: task.id,
         title: values.title.trim(),
@@ -180,6 +201,11 @@ export default function EditTaskModal({
         assignedToId: values.assignedToId,
         assigneeIds: uniqueAssigneeIds,
         createdById: task.createdBy.id,
+        startDate: formattedStartDate,
+        clearStartDate: !formattedStartDate && Boolean(task.startDate),
+        milestone: Boolean(values.milestone),
+        phaseId: values.phaseId ? values.phaseId : null,
+        clearPhase: !values.phaseId && Boolean(task.phaseId),
         dueDate: formattedDueDate,
       })
 
@@ -324,15 +350,112 @@ export default function EditTaskModal({
             </div>
           </div>
 
-          {/* Due date constrained by project timeline */}
-          <div className="space-y-1.5">
-            <TaskDueDateTimePicker
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              control={control as any}
-              disabled={isSubmitting}
-              minDate={task.project.startDate ? task.project.startDate.split("T")[0] : undefined}
-              maxDate={task.project.dueDate ? task.project.dueDate.split("T")[0] : undefined}
-            />
+          {/* Start Date & Due Date constrained by project timeline */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium">Start date</label>
+                {watch("startDate") && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-1.5 text-[11px]"
+                    onClick={() => setValue("startDate", "", { shouldValidate: true })}
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+              <Controller
+                name="startDate"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    disabled={isSubmitting}
+                    minDate={task.project.startDate ? task.project.startDate.split("T")[0] : undefined}
+                    maxDate={task.project.dueDate ? task.project.dueDate.split("T")[0] : undefined}
+                    placeholder="Select start date (optional)"
+                  />
+                )}
+              />
+              {errors.startDate && (
+                <p className="text-xs text-destructive">{errors.startDate.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <TaskDueDateTimePicker
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                control={control as any}
+                disabled={isSubmitting}
+                minDate={task.project.startDate ? task.project.startDate.split("T")[0] : undefined}
+                maxDate={task.project.dueDate ? task.project.dueDate.split("T")[0] : undefined}
+              />
+            </div>
+          </div>
+
+          {/* Phase & Milestone */}
+          <div className="grid gap-4 sm:grid-cols-2 items-center">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Phase / Sprint</label>
+              <Controller
+                name="phaseId"
+                control={control}
+                render={({ field }) => {
+                  const selectedPhase = projectPhases.find((p) => p.id === field.value)
+                  return (
+                    <Select
+                      value={field.value || "__NONE__"}
+                      onValueChange={(val) =>
+                        field.onChange(!val || val === "__NONE__" ? "" : val)
+                      }
+                      disabled={isSubmitting}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="No phase assigned">
+                          {selectedPhase
+                            ? selectedPhase.name
+                            : task.phaseName ?? "No phase assigned"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__NONE__">No phase assigned</SelectItem>
+                        {projectPhases.map((phase) => (
+                          <SelectItem key={phase.id} value={phase.id}>
+                            {phase.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )
+                }}
+              />
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-2 sm:pt-5">
+              <Controller
+                name="milestone"
+                control={control}
+                render={({ field }) => (
+                  <Checkbox
+                    id="edit-task-milestone"
+                    checked={Boolean(field.value)}
+                    disabled={isSubmitting}
+                    onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                  />
+                )}
+              />
+              <label
+                htmlFor="edit-task-milestone"
+                className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"
+              >
+                <Diamond className="size-4 text-amber-500" />
+                <span>Mark as milestone</span>
+              </label>
+            </div>
           </div>
 
           <DialogFooter className="gap-3 pt-3 border-t">

@@ -148,15 +148,26 @@ export default function CreateTaskPage() {
       )
     )
 
+    const formattedStartDate = values.startDate?.trim()
+      ? (() => {
+          const datePart = values.startDate.trim().split(" ")[0]
+          const d = new Date(`${datePart}T00:00:00.000Z`)
+          return Number.isNaN(d.getTime()) ? null : d.toISOString()
+        })()
+      : null
+
     const newTask = await createTask({
       title: values.title.trim(),
       description: values.description?.trim() || undefined,
       taskStatus: values.taskStatus,
       taskPriority: values.taskPriority,
+      startDate: formattedStartDate,
+      dueDate: formatDueDateForSubmission(values.dueDate),
+      milestone: Boolean(values.milestone),
+      phaseId: values.phaseId ? values.phaseId : null,
       projectId: values.projectId,
       assignedToId: values.assignedToId,
       assigneeIds: uniqueAssigneeIds,
-      dueDate: formatDueDateForSubmission(values.dueDate),
     })
 
     return newTask

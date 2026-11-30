@@ -47,7 +47,12 @@ export interface Task {
   description: string | null
   taskStatus: TaskStatus
   taskPriority: TaskPriority
+  startDate?: string | null
   dueDate: string | null
+  milestone?: boolean
+  phaseId?: string | null
+  phaseName?: string | null
+  phaseColor?: string | null
   project: TaskProject
   assignedTo: TaskUser
   assignees?: TaskUser[]
@@ -70,7 +75,10 @@ export interface CreateTaskRequest {
   description?: string
   taskStatus: TaskStatus
   taskPriority: TaskPriority
+  startDate?: string | null
   dueDate?: string | null
+  milestone?: boolean
+  phaseId?: string | null
   projectId: string
   assignedToId: string
   assigneeIds?: string[]
@@ -109,11 +117,26 @@ export interface UpdateTaskDetailsRequest {
   description?: string
   taskStatus: TaskStatus
   taskPriority: TaskPriority
+  startDate?: string | null
+  clearStartDate?: boolean
   dueDate?: string | null
+  milestone?: boolean
+  phaseId?: string | null
+  clearPhase?: boolean
   projectId: string
   assignedToId: string
   assigneeIds?: string[]
   createdById: string
+}
+
+export interface UpdateTaskScheduleRequest {
+  startDate?: string | null
+  clearStartDate?: boolean
+  dueDate?: string | null
+  clearDueDate?: boolean
+  milestone?: boolean
+  phaseId?: string | null
+  clearPhase?: boolean
 }
 
 export interface UpdateTaskStatusRequest {

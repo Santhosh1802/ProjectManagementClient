@@ -4,7 +4,9 @@ import {
   ArrowLeft,
   CalendarDays,
   Clock3,
+  Diamond,
   FolderKanban,
+  Layers,
   Mail,
   Pencil,
   Trash2,
@@ -482,6 +484,26 @@ export default function TaskDetailsPage() {
               <StatusBadge status={task.taskStatus} showDot />
               <StatusBadge status={task.taskPriority} />
 
+              {task.milestone && (
+                <Badge
+                  variant="outline"
+                  className="gap-1 border-amber-400 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                >
+                  <Diamond className="size-3" />
+                  Milestone
+                </Badge>
+              )}
+
+              {task.phaseName && (
+                <Badge variant="secondary" className="gap-1.5">
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: task.phaseColor || "#6366f1" }}
+                  />
+                  {task.phaseName}
+                </Badge>
+              )}
+
               {isOverdue && (
                 <Badge variant="destructive">
                   Overdue
@@ -613,6 +635,18 @@ export default function TaskDetailsPage() {
 
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">
+                    Start date
+                  </p>
+
+                  <div className="flex items-center gap-2 font-medium">
+                    <CalendarDays className="size-4 text-muted-foreground" />
+
+                    {formatDate(task.startDate)}
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">
                     Due date
                   </p>
 
@@ -620,6 +654,29 @@ export default function TaskDetailsPage() {
                     <CalendarDays className="size-4 text-muted-foreground" />
 
                     {formatDate(task.dueDate)}
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">
+                    Phase / Sprint
+                  </p>
+
+                  <div className="flex items-center gap-2 font-medium">
+                    {task.phaseName ? (
+                      <>
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: task.phaseColor || "#6366f1" }}
+                        />
+                        <span>{task.phaseName}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Layers className="size-4 text-muted-foreground" />
+                        <span className="text-muted-foreground">Unassigned</span>
+                      </>
+                    )}
                   </div>
                 </div>
 

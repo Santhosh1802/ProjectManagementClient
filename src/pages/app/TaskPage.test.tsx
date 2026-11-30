@@ -11,6 +11,7 @@ vi.mock("@/features/tasks/services/task.services", () => ({
   getTasksByAssignedTo: vi.fn(),
   getTasksByCreatedBy: vi.fn(),
   updateTaskDetails: vi.fn(),
+  updateTaskSchedule: vi.fn(),
   updateTaskStatus: vi.fn(),
   deleteTask: vi.fn(),
 }))

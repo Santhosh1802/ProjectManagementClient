@@ -2,6 +2,7 @@ import { useState } from "react"
 import {
   CalendarDays,
   Clock3,
+  Diamond,
   FolderKanban,
   GripVertical,
   MoreHorizontal,
@@ -201,6 +202,26 @@ export default function TaskKanbanCard({
       <h4 className="line-clamp-2 break-words text-sm font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
         {task.title}
       </h4>
+
+      {(task.milestone || task.phaseName) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {task.milestone && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+              <Diamond className="size-2.5 shrink-0" />
+              Milestone
+            </span>
+          )}
+          {task.phaseName && (
+            <span className="inline-flex max-w-[150px] items-center gap-1 truncate rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: task.phaseColor || "#6366f1" }}
+              />
+              <span className="truncate">{task.phaseName}</span>
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Task Description snippet (if any) */}
       {task.description && (

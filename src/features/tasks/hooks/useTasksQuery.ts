@@ -16,6 +16,7 @@ import {
   removeTaskDependency,
   reorderTaskSubtasks,
   updateTaskDetails,
+  updateTaskSchedule,
   updateTaskStatus,
   updateTaskSubtask,
 } from "../services/task.services"
@@ -30,6 +31,7 @@ import type {
   GetTasksRequest,
   UpdateSubtaskRequest,
   UpdateTaskDetailsRequest,
+  UpdateTaskScheduleRequest,
   UpdateTaskStatusRequest,
 } from "../types/task.types"
 import { taskKeys, projectKeys, activityKeys } from "@/lib/queryKeys"
@@ -249,6 +251,29 @@ export function useDeleteSubtaskMutation(taskId: string, projectId?: string) {
       void queryClient.invalidateQueries({ queryKey: activityKeys.byTask(taskId) })
       if (projectId) {
         void queryClient.invalidateQueries({ queryKey: activityKeys.byProject(projectId) })
+      }
+    },
+  })
+}
+
+export function useUpdateTaskScheduleMutation(projectId?: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      taskId,
+      data,
+    }: {
+      taskId: string
+      data: UpdateTaskScheduleRequest
+    }) => updateTaskSchedule(taskId, data),
+    onSuccess: (updatedTask) => {
+      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
+      void queryClient.invalidateQueries({ queryKey: taskKeys.detail(updatedTask.id) })
+      void queryClient.invalidateQueries({ queryKey: activityKeys.byTask(updatedTask.id) })
+      const resolvedProjectId = projectId ?? updatedTask.project?.id
+      if (resolvedProjectId) {
+        void queryClient.invalidateQueries({ queryKey: projectKeys.phases(resolvedProjectId) })
+        void queryClient.invalidateQueries({ queryKey: taskKeys.byProject(resolvedProjectId) })
       }
     },
   })

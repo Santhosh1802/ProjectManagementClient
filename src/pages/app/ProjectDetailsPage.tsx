@@ -56,6 +56,7 @@ import TaskCard from "@/features/tasks/components/TaskCard"
 import TeamWorkloadPlanningView from "@/features/tasks/components/TeamWorkloadPlanningView"
 import { WorkflowRulesList } from "@/features/workflow/components/WorkflowRulesList"
 import { ProjectStorageSection } from "@/features/projects/components/ProjectStorageSection"
+import ProjectPhasesSection from "@/features/projects/components/ProjectPhasesSection"
 
 import { getProjectPermissions } from "@/features/projects/utils/projectPermission"
 import PageContainer from "@/components/common/PageContainer"
@@ -686,6 +687,16 @@ export default function ProjectDetailsPage() {
           ====================================================== */}
       <ProjectStorageSection
         projectId={project.id}
+        canManage={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
+      />
+
+      {/* ======================================================
+          PHASES & SPRINTS
+          ====================================================== */}
+      <ProjectPhasesSection
+        projectId={project.id}
+        projectStartDate={project.startDate}
+        projectDueDate={project.dueDate}
         canManage={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
       />
 

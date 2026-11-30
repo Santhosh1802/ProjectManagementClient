@@ -21,6 +21,7 @@ import {
   getTasksByAssignedTo,
   getTasksByCreatedBy,
   updateTaskDetails,
+  updateTaskSchedule,
   updateTaskStatus,
 } from "@/features/tasks/services/task.services"
 import { searchProjects } from "@/features/projects/services/projects.services"
@@ -42,6 +43,7 @@ import type {
   TaskScope,
   TaskStatus,
   TaskView,
+  UpdateTaskScheduleRequest,
 } from "@/features/tasks/types/task.types"
 
 import TaskToolbar from "@/features/tasks/components/TaskToolbar"
@@ -599,6 +601,30 @@ export default function TaskPage() {
     }
   }
 
+  const handleUpdateTaskSchedule = async (
+    task: Task,
+    schedule: UpdateTaskScheduleRequest
+  ) => {
+    try {
+      const updated = await updateTaskSchedule(task.id, schedule)
+      dispatch(updateTask(updated))
+      toast.add({
+        type: "success",
+        title: "Task schedule updated",
+        description: `"${updated.title}" timeline updated successfully.`,
+      })
+    } catch (error) {
+      toast.add({
+        type: "error",
+        title: "Failed to update schedule",
+        description:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred while updating the task schedule.",
+      })
+    }
+  }
+
   const handleExportCsv = () => {
     downloadCsv("tasks-export.csv", filteredTasks, [
       { header: "Title", accessor: (t) => t.title },
@@ -870,6 +896,7 @@ export default function TaskPage() {
               <ProjectPlanningTimeline
                 tasks={filteredTasks}
                 dependencies={[]}
+                onUpdateTaskSchedule={handleUpdateTaskSchedule}
               />
             )}
           </>

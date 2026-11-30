@@ -30,15 +30,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import DataPagination from "@/components/common/DataPagination"
 import {
   useProjectDependenciesQuery,
   useTasksByProjectQuery,
   useUpdateTaskDetailsMutation,
+  useUpdateTaskScheduleMutation,
   useUpdateTaskStatusMutation,
   useDeleteTaskMutation,
 } from "@/features/tasks/hooks/useTasksQuery"
 import { useProjectDetailQuery } from "@/features/projects/hooks/useProjectsQuery"
+import { useProjectPhasesQuery } from "@/features/projects/hooks/useProjectPhasesQuery"
+import { useAppSelector } from "@/hooks/redux-hooks"
 import { getApiErrorMessage } from "@/lib/apiError"
 import { downloadCsv } from "@/lib/csvExport"
 import type {
@@ -46,6 +56,7 @@ import type {
   TaskPriority,
   TaskStatus,
   TaskView,
+  UpdateTaskScheduleRequest,
 } from "@/features/tasks/types/task.types"
 import TaskCard from "@/features/tasks/components/TaskCard"
 import TaskList from "@/features/tasks/components/TaskList"
@@ -53,6 +64,7 @@ import TaskTable from "@/features/tasks/components/TaskTable"
 import TaskKanbanBoard from "@/features/tasks/components/TaskKanbanBoard"
 import TaskCalendarView from "@/features/tasks/components/TaskCalendarView"
 import ProjectPlanningTimeline from "@/features/tasks/components/ProjectPlanningTimeline"
+import ProjectPhasesSection from "@/features/projects/components/ProjectPhasesSection"
 import { toast } from "@/components/ui/toast"
 import confetti from "canvas-confetti"
 
@@ -71,11 +83,18 @@ export default function ProjectTasksPage() {
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL")
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("ALL")
+  const [phaseFilter, setPhaseFilter] = useState<string>("ALL")
+  const [managePhasesOpen, setManagePhasesOpen] = useState(false)
   const [sortBy, setSortBy] = useState<SortField>("createdAt")
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc")
 
+  const currentUser = useAppSelector((state) => state.auth.user)
+
   // Load project details via React Query
   const { data: project } = useProjectDetailQuery(projectId)
+  const { data: projectPhases = [] } = useProjectPhasesQuery(projectId, {
+    enabled: Boolean(projectId),
+  })
 
   // Fetch project tasks with pagination via React Query
   const {
@@ -90,7 +109,12 @@ export default function ProjectTasksPage() {
 
   const updateStatusMutation = useUpdateTaskStatusMutation()
   const updateDetailsMutation = useUpdateTaskDetailsMutation()
+  const updateScheduleMutation = useUpdateTaskScheduleMutation(projectId)
   const deleteTaskMutation = useDeleteTaskMutation(projectId)
+
+  const canManagePhases =
+    currentUser?.user_role === "ADMIN" ||
+    Boolean(project?.owner?.id && currentUser?.id === project.owner.id)
 
   const tasks = tasksPageData?.content ?? []
   const totalElements = tasksPageData?.totalElements ?? 0
@@ -130,7 +154,13 @@ export default function ProjectTasksPage() {
       const matchesPriority =
         priorityFilter === "ALL" || t.taskPriority === priorityFilter
 
-      return matchesSearch && matchesStatus && matchesPriority
+      const matchesPhase =
+        phaseFilter === "ALL" ||
+        (phaseFilter === "UNASSIGNED"
+          ? !t.phaseId
+          : t.phaseId === phaseFilter)
+
+      return matchesSearch && matchesStatus && matchesPriority && matchesPhase
     })
 
     list.sort((a, b) => {
@@ -153,7 +183,7 @@ export default function ProjectTasksPage() {
     })
 
     return list
-  }, [tasks, search, statusFilter, priorityFilter, sortBy, sortOrder])
+  }, [tasks, search, statusFilter, priorityFilter, phaseFilter, sortBy, sortOrder])
 
   const handleTaskDelete = async (task: Task) => {
     const confirmed = window.confirm(
@@ -238,6 +268,29 @@ export default function ProjectTasksPage() {
         type: "error",
         title: "Reschedule failed",
         description: getApiErrorMessage(err, "Failed to update due date."),
+      })
+    }
+  }
+
+  const handleUpdateTaskSchedule = async (
+    task: Task,
+    schedule: UpdateTaskScheduleRequest
+  ) => {
+    try {
+      const updated = await updateScheduleMutation.mutateAsync({
+        taskId: task.id,
+        data: schedule,
+      })
+      toast.add({
+        type: "success",
+        title: "Task schedule updated",
+        description: `"${updated.title}" timeline updated successfully.`,
+      })
+    } catch (err) {
+      toast.add({
+        type: "error",
+        title: "Schedule update failed",
+        description: getApiErrorMessage(err, "Failed to update task schedule."),
       })
     }
   }
@@ -433,6 +486,55 @@ export default function ProjectTasksPage() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Phase Dropdown */}
+            {projectPhases.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger render={
+                  <Button variant="outline" size="sm" className="h-9 gap-1 text-xs">
+                    Phase:{" "}
+                    {phaseFilter === "ALL"
+                      ? "All"
+                      : phaseFilter === "UNASSIGNED"
+                        ? "Unassigned"
+                        : projectPhases.find((p) => p.id === phaseFilter)?.name ?? "Selected"}
+                  </Button>
+                } />
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem
+                    onClick={() => setPhaseFilter("ALL")}
+                    className="justify-between text-xs"
+                  >
+                    All phases
+                    {phaseFilter === "ALL" && <Check className="size-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setPhaseFilter("UNASSIGNED")}
+                    className="justify-between text-xs"
+                  >
+                    Unassigned
+                    {phaseFilter === "UNASSIGNED" && <Check className="size-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {projectPhases.map((phase) => (
+                    <DropdownMenuItem
+                      key={phase.id}
+                      onClick={() => setPhaseFilter(phase.id)}
+                      className="justify-between gap-2 text-xs"
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span
+                          className="size-2 rounded-full shrink-0"
+                          style={{ backgroundColor: phase.color || "#6366f1" }}
+                        />
+                        <span className="truncate">{phase.name}</span>
+                      </span>
+                      {phaseFilter === phase.id && <Check className="size-3.5 text-primary" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
             {/* Sort Dropdown */}
             <DropdownMenu>
@@ -638,14 +740,38 @@ export default function ProjectTasksPage() {
 
           {view === "timeline" && (
             <ProjectPlanningTimeline
-              tasks={tasks}
+              tasks={filteredTasks}
               dependencies={projectDependencies}
+              phases={projectPhases}
               projectStartDate={project?.startDate}
               projectDueDate={project?.dueDate}
+              onUpdateTaskSchedule={handleUpdateTaskSchedule}
+              isUpdatingSchedule={updateScheduleMutation.isPending}
+              onManagePhases={canManagePhases ? () => setManagePhasesOpen(true) : undefined}
             />
           )}
         </>
       )}
+
+      {/* Manage Phases Dialog */}
+      <Dialog open={managePhasesOpen} onOpenChange={setManagePhasesOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Manage Project Phases &amp; Sprints</DialogTitle>
+            <DialogDescription>
+              Create, reorder, or adjust sprint dates used in this project&apos;s Gantt timeline.
+            </DialogDescription>
+          </DialogHeader>
+          {projectId && (
+            <ProjectPhasesSection
+              projectId={projectId}
+              projectStartDate={project?.startDate}
+              projectDueDate={project?.dueDate}
+              canManage={canManagePhases}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Pagination (always visible when project has tasks, even if current page filter is empty) */}
       {!loading && !error && totalElements > 0 && (

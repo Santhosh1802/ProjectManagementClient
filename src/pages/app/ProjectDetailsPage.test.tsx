@@ -25,6 +25,12 @@ vi.mock("@/features/projects/components/ProjectStorageSection", () => ({
   ),
 }))
 
+vi.mock("@/features/projects/components/ProjectPhasesSection", () => ({
+  default: () => (
+    <div data-testid="project-phases-section">Project Phases Widget</div>
+  ),
+}))
+
 vi.mock("@/features/workflow/components/WorkflowRulesList", () => ({
   WorkflowRulesList: () => (
     <div data-testid="workflow-rules-section">Workflow Rules Widget</div>

@@ -3,6 +3,9 @@ import { Link } from "react-router-dom"
 import {
   Ban,
   Calendar,
+  Diamond,
+  GanttChartSquare,
+  List,
   Search,
   Workflow,
 } from "lucide-react"
@@ -18,27 +21,43 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import StatusBadge from "@/components/common/StatusBadge"
-import type { Task, ProjectDependencyEdge } from "@/features/tasks/types/task.types"
+import type { ProjectPhase } from "@/features/projects/types/phase.types"
+import type {
+  ProjectDependencyEdge,
+  Task,
+  UpdateTaskScheduleRequest,
+} from "@/features/tasks/types/task.types"
+import TaskGanttChart from "./TaskGanttChart"
 
 interface ProjectPlanningTimelineProps {
   tasks: Task[]
   dependencies: ProjectDependencyEdge[]
+  phases?: ProjectPhase[]
   projectStartDate?: string | null
   projectDueDate?: string | null
+  onUpdateTaskSchedule?: (
+    task: Task,
+    schedule: UpdateTaskScheduleRequest
+  ) => Promise<void>
+  isUpdatingSchedule?: boolean
+  onManagePhases?: () => void
 }
 
 export default function ProjectPlanningTimeline({
   tasks,
   dependencies,
+  phases = [],
   projectStartDate,
   projectDueDate,
+  onUpdateTaskSchedule,
+  isUpdatingSchedule = false,
+  onManagePhases,
 }: ProjectPlanningTimelineProps) {
-  // Use project bounds if present, or task bounds
-  void projectStartDate
-  void projectDueDate
+  const [timelineMode, setTimelineMode] = useState<"gantt" | "list">("gantt")
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("ALL")
   const [priorityFilter, setPriorityFilter] = useState("ALL")
+  const [phaseFilter, setPhaseFilter] = useState("ALL")
   const [filterBlockedOnly, setFilterBlockedOnly] = useState(false)
 
   const now = Date.now()
@@ -80,6 +99,14 @@ export default function ProjectPlanningTimeline({
         if (filterBlockedOnly && !blockedTaskIds.has(t.id)) return false
         if (statusFilter !== "ALL" && t.taskStatus !== statusFilter) return false
         if (priorityFilter !== "ALL" && t.taskPriority !== priorityFilter) return false
+        if (phaseFilter === "UNASSIGNED" && t.phaseId) return false
+        if (
+          phaseFilter !== "ALL" &&
+          phaseFilter !== "UNASSIGNED" &&
+          t.phaseId !== phaseFilter
+        ) {
+          return false
+        }
         if (search) {
           const matchTitle = t.title.toLowerCase().includes(search.toLowerCase())
           const matchAssignee = t.assignedTo
@@ -95,7 +122,7 @@ export default function ProjectPlanningTimeline({
         if (!b.dueDate) return -1
         return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
       })
-  }, [tasks, filterBlockedOnly, blockedTaskIds, statusFilter, priorityFilter, search])
+  }, [tasks, filterBlockedOnly, blockedTaskIds, statusFilter, priorityFilter, phaseFilter, search])
 
   const formatDate = (val: string | null) => {
     if (!val) return "Unscheduled"
@@ -153,6 +180,29 @@ export default function ProjectPlanningTimeline({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-md border bg-background p-0.5">
+            <Button
+              type="button"
+              variant={timelineMode === "gantt" ? "secondary" : "ghost"}
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs"
+              onClick={() => setTimelineMode("gantt")}
+            >
+              <GanttChartSquare className="size-3.5" />
+              <span>Gantt Chart</span>
+            </Button>
+            <Button
+              type="button"
+              variant={timelineMode === "list" ? "secondary" : "ghost"}
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs"
+              onClick={() => setTimelineMode("list")}
+            >
+              <List className="size-3.5" />
+              <span>Planning List</span>
+            </Button>
+          </div>
+
           <Button
             variant={filterBlockedOnly ? "destructive" : "outline"}
             size="sm"
@@ -162,6 +212,31 @@ export default function ProjectPlanningTimeline({
             <Ban className="size-3.5" />
             <span>Blocked Only ({blockedTaskIds.size})</span>
           </Button>
+
+          {phases.length > 0 && (
+            <div className="w-36">
+              <Select value={phaseFilter} onValueChange={(val) => val && setPhaseFilter(val)}>
+                <SelectTrigger size="sm" className="h-8 text-xs">
+                  <SelectValue placeholder="All Phases">
+                    {phaseFilter === "ALL"
+                      ? "All Phases"
+                      : phaseFilter === "UNASSIGNED"
+                        ? "No Phase"
+                        : phases.find((p) => p.id === phaseFilter)?.name ?? "Phase"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All Phases</SelectItem>
+                  <SelectItem value="UNASSIGNED">No Phase</SelectItem>
+                  {phases.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {/* Status filter */}
           <div className="w-28">
@@ -201,8 +276,19 @@ export default function ProjectPlanningTimeline({
         </div>
       </div>
 
-      {/* Task Planning List with Visual Hierarchy & Timeline Milestones */}
-      {filteredTasks.length === 0 ? (
+      {/* Interactive Gantt Chart or Planning List */}
+      {timelineMode === "gantt" ? (
+        <TaskGanttChart
+          tasks={filteredTasks}
+          dependencies={dependencies}
+          phases={phases}
+          projectStartDate={projectStartDate}
+          projectDueDate={projectDueDate}
+          onUpdateTaskSchedule={onUpdateTaskSchedule}
+          isUpdatingSchedule={isUpdatingSchedule}
+          onManagePhases={onManagePhases}
+        />
+      ) : filteredTasks.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center text-xs text-muted-foreground">
           No tasks found matching the selected planning filters.
         </div>
@@ -237,6 +323,23 @@ export default function ProjectPlanningTimeline({
                       >
                         {t.title}
                       </Link>
+
+                      {t.milestone && (
+                        <Badge variant="outline" className="text-[10px] py-0 px-1.5 text-amber-600 border-amber-400 gap-1">
+                          <Diamond className="size-2.5" />
+                          Milestone
+                        </Badge>
+                      )}
+
+                      {t.phaseName && (
+                        <Badge variant="secondary" className="text-[10px] py-0 px-1.5 gap-1">
+                          <span
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: t.phaseColor || "#6366f1" }}
+                          />
+                          {t.phaseName}
+                        </Badge>
+                      )}
 
                       {isBlocked && (
                         <Badge variant="destructive" className="text-[10px] py-0 px-1.5 font-medium gap-1">
