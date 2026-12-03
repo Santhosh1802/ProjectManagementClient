@@ -719,3 +719,42 @@
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+
+/* ==========================================================================
+   UI VARIATION & BORDER CURVE OVERRIDES
+   ========================================================================== */
+
+/* Sharp edge mode: crisp 0px corners across controls and cards */
+:root[data-radius="sharp"] [data-slot="card"],
+:root[data-radius="sharp"] [data-slot="button"],
+:root[data-radius="sharp"] [data-slot="input"],
+:root[data-radius="sharp"] [data-slot="textarea"],
+:root[data-radius="sharp"] [data-slot="select-trigger"],
+:root[data-radius="sharp"] [data-slot="dialog-content"],
+:root[data-radius="sharp"] [data-slot="tabs-list"],
+:root[data-radius="sharp"] [data-slot="tabs-trigger"],
+:root[data-radius="sharp"] [data-slot="badge"] {
+    border-radius: 0px !important;
+}
+
+/* Flat Minimal surface variation */
+:root[data-ui-style="flat"] [data-slot="card"],
+:root[data-ui-style="flat"] [data-slot="dialog-content"] {
+    box-shadow: none !important;
+    border-width: 1px;
+}
+
+/* Elevated Depth surface variation */
+:root[data-ui-style="elevated"] [data-slot="card"] {
+    box-shadow:
+        0 4px 16px -4px color-mix(in oklab, var(--foreground) 8%, transparent),
+        0 1px 3px 0 color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+
+/* Frosted Glass surface variation */
+:root[data-ui-style="glass"] [data-slot="card"] {
+    background-color: color-mix(in oklab, var(--card) 78%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}

@@ -1,9 +1,22 @@
 import * as React from "react";
 
 import { useAppDispatch, useAppSelector } from "@/hooks/redux-hooks";
-import { setTheme, type Theme } from "@/app/slice/themeSlice";
+import {
+  setTheme,
+  type BorderRadiusPreset,
+  type Theme,
+  type UiStyleVariant,
+} from "@/app/slice/themeSlice";
 import { THEME_COLORS, type ThemeColorKey } from "@/config/themeColors";
 import { isEditableTarget, isOverlayOpen } from "@/lib/keyboard";
+
+const RADIUS_TOKEN_MAP: Record<BorderRadiusPreset, string> = {
+  sharp: "0rem",
+  subtle: "0.3rem",
+  rounded: "0.625rem",
+  soft: "1rem",
+  pill: "1.35rem",
+};
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
@@ -56,13 +69,21 @@ export function ThemeProvider({
   const secondaryColor = useAppSelector(
     (state) => state.theme.secondaryColor || "teal"
   );
+  const borderRadius = useAppSelector(
+    (state) => state.theme.borderRadius || "rounded"
+  );
+  const uiStyle = useAppSelector(
+    (state) => state.theme.uiStyle || "default"
+  );
 
   const applyTheme = React.useCallback(
     (
       currentTheme: Theme,
       currentColorTheme: string,
       currentPrimary: ThemeColorKey,
-      currentSecondary: ThemeColorKey
+      currentSecondary: ThemeColorKey,
+      currentRadius: BorderRadiusPreset,
+      currentUiStyle: UiStyleVariant
     ) => {
       const root = document.documentElement;
 
@@ -78,6 +99,12 @@ export function ThemeProvider({
       root.classList.add(resolvedTheme);
       root.setAttribute("data-mode", resolvedTheme);
       root.setAttribute("data-theme", currentColorTheme);
+      root.setAttribute("data-radius", currentRadius);
+      root.setAttribute("data-ui-style", currentUiStyle);
+      root.style.setProperty(
+        "--radius",
+        RADIUS_TOKEN_MAP[currentRadius] ?? RADIUS_TOKEN_MAP.rounded
+      );
 
       const primaryDef = THEME_COLORS[currentPrimary] ?? THEME_COLORS.indigo;
       const secondaryDef = THEME_COLORS[currentSecondary] ?? THEME_COLORS.teal;
@@ -105,7 +132,7 @@ export function ThemeProvider({
   );
 
   React.useEffect(() => {
-    applyTheme(theme, colorTheme, primaryColor, secondaryColor);
+    applyTheme(theme, colorTheme, primaryColor, secondaryColor, borderRadius, uiStyle);
 
     if (theme !== "system") {
       return;
@@ -116,7 +143,7 @@ export function ThemeProvider({
     );
 
     const handleChange = () => {
-      applyTheme("system", colorTheme, primaryColor, secondaryColor);
+      applyTheme("system", colorTheme, primaryColor, secondaryColor, borderRadius, uiStyle);
     };
 
     mediaQuery.addEventListener("change", handleChange);
@@ -124,7 +151,7 @@ export function ThemeProvider({
     return () => {
       mediaQuery.removeEventListener("change", handleChange);
     };
-  }, [theme, colorTheme, primaryColor, secondaryColor, applyTheme]);
+  }, [theme, colorTheme, primaryColor, secondaryColor, borderRadius, uiStyle, applyTheme]);
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

@@ -40,7 +40,11 @@ import {
   setTheme,
   setPrimaryColor,
   setSecondaryColor,
+  setBorderRadius,
+  setUiStyle,
+  type BorderRadiusPreset,
   type Theme,
+  type UiStyleVariant,
 } from "@/app/slice/themeSlice"
 import {
   THEME_COLORS,
@@ -162,6 +166,12 @@ export default function Settings() {
   )
   const secondaryColor = useAppSelector(
     (state) => state.theme.secondaryColor || "teal"
+  )
+  const borderRadius = useAppSelector(
+    (state) => state.theme.borderRadius || "rounded"
+  )
+  const uiStyle = useAppSelector(
+    (state) => state.theme.uiStyle || "default"
   )
 
   const workspaces =
@@ -403,6 +413,106 @@ export default function Settings() {
                         </button>
                       )
                     })}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* UI Variation & Border Curve Studio */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Sparkles className="size-4 text-primary" />
+                    UI Variation & Border Curve
+                  </CardTitle>
+                  <CardDescription>
+                    Control corner curvature (from sharp architectural edges to soft pill curves) and surface depth across every card, input, and button.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div className="space-y-2.5">
+                    <Label className="text-xs font-semibold uppercase text-muted-foreground">
+                      Border Curve
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                      {(
+                        [
+                          { id: "sharp" as BorderRadiusPreset, label: "Sharp Edge", px: "0px", previewRadius: "0px" },
+                          { id: "subtle" as BorderRadiusPreset, label: "Subtle", px: "5px", previewRadius: "5px" },
+                          { id: "rounded" as BorderRadiusPreset, label: "Rounded", px: "10px", previewRadius: "10px" },
+                          { id: "soft" as BorderRadiusPreset, label: "Soft", px: "16px", previewRadius: "16px" },
+                          { id: "pill" as BorderRadiusPreset, label: "Ultra Soft", px: "22px", previewRadius: "22px" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = borderRadius === opt.id
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => dispatch(setBorderRadius(opt.id))}
+                            className={cn(
+                              "flex flex-col items-center gap-2 rounded-lg border p-3 text-center transition-all hover:border-primary/60",
+                              active
+                                ? "border-primary bg-primary/5 ring-1 ring-primary/40"
+                                : "border-border/70 bg-card"
+                            )}
+                          >
+                            <div
+                              className="h-9 w-12 border-2 border-primary/80 bg-primary/15"
+                              style={{ borderRadius: opt.previewRadius }}
+                            />
+                            <div className="space-y-0.5">
+                              <p className="text-xs font-semibold">{opt.label}</p>
+                              <p className="font-mono text-[10px] text-muted-foreground">
+                                {opt.px}
+                              </p>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <Label className="text-xs font-semibold uppercase text-muted-foreground">
+                      Surface Style
+                    </Label>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                      {(
+                        [
+                          { id: "default" as UiStyleVariant, label: "Balanced SaaS", desc: "Clean borders & subtle elevation" },
+                          { id: "flat" as UiStyleVariant, label: "Flat Minimal", desc: "Hairline borders, zero shadows" },
+                          { id: "elevated" as UiStyleVariant, label: "Elevated", desc: "Crisp lifted cards with soft depth" },
+                          { id: "glass" as UiStyleVariant, label: "Frosted Glass", desc: "Translucent blurred card surfaces" },
+                        ] as const
+                      ).map((styleOpt) => {
+                        const active = uiStyle === styleOpt.id
+                        return (
+                          <button
+                            key={styleOpt.id}
+                            type="button"
+                            onClick={() => dispatch(setUiStyle(styleOpt.id))}
+                            className={cn(
+                              "flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-all hover:border-primary/60",
+                              active
+                                ? "border-primary bg-primary/5 ring-1 ring-primary/40"
+                                : "border-border/70 bg-card"
+                            )}
+                          >
+                            <div className="flex w-full items-center justify-between gap-2">
+                              <span className="text-xs font-semibold">{styleOpt.label}</span>
+                              {active && (
+                                <Badge variant="default" className="text-[10px]">
+                                  Active
+                                </Badge>
+                              )}
+                            </div>
+                            <span className="text-[11px] text-muted-foreground">
+                              {styleOpt.desc}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
