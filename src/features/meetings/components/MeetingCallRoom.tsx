@@ -17,6 +17,7 @@ import {
   Radio,
   Save,
   ShieldAlert,
+  UserPlus,
   Users,
   Video,
   VideoOff,
@@ -82,7 +83,9 @@ const CallDurationTimer = React.memo(function CallDurationTimer({
       ? `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
       : `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
 
-  return <span className="font-mono text-xs tabular-nums text-muted-foreground">{formatted}</span>
+  return (
+    <span className="font-mono text-xs tabular-nums text-zinc-300">{formatted}</span>
+  )
 })
 
 const StreamVideo = React.memo(function StreamVideo({
@@ -297,16 +300,21 @@ export function MeetingCallRoom({
   const hasPresenterSpotlight = Boolean(screenSharing && screenStream) || Boolean(remotePresenter)
 
   return (
-    <div className="flex min-h-[75vh] w-full flex-col overflow-hidden rounded-xl border bg-background shadow-sm">
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Badge variant="default" className="gap-1 bg-emerald-600 text-white hover:bg-emerald-600">
+    <div className="flex h-[calc(100vh-8.5rem)] min-h-[540px] max-h-[860px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 text-zinc-100 shadow-xl">
+      {/* Studio Top Bar */}
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/80 px-4 py-2.5 backdrop-blur">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Badge className="shrink-0 gap-1 bg-emerald-600/90 text-white hover:bg-emerald-600">
             <Radio className="h-3 w-3 animate-pulse" />
             LIVE
           </Badge>
-          <h2 className="truncate text-sm font-semibold sm:text-base">{meeting.title}</h2>
-          <Badge variant="outline" className="hidden gap-1 sm:inline-flex">
+          <h2 className="min-w-0 truncate text-sm font-semibold text-zinc-100 sm:text-base">
+            {meeting.title}
+          </h2>
+          <Badge
+            variant="outline"
+            className="hidden shrink-0 gap-1 border-zinc-700 bg-zinc-800/60 text-zinc-300 md:inline-flex"
+          >
             {meeting.mode === "AUDIO_ONLY" ? (
               <>
                 <Headphones className="h-3 w-3" /> Audio Huddle
@@ -319,43 +327,59 @@ export function MeetingCallRoom({
           </Badge>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <CallDurationTimer startedAt={meeting.startedAt} />
-          <Badge variant="secondary" className="font-mono text-xs">
-            {meeting.joinCode}
-          </Badge>
-          <Badge variant="outline" className="text-xs capitalize">
-            {connectionState}
-          </Badge>
-          <Button variant="outline" size="sm" onClick={handleCopyInvite}>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 sm:flex">
+            <span
+              className={cn(
+                "h-2 w-2 rounded-full",
+                connectionState === "connected"
+                  ? "bg-emerald-400"
+                  : connectionState === "connecting"
+                    ? "animate-pulse bg-amber-400"
+                    : "bg-zinc-500"
+              )}
+            />
+            <CallDurationTimer startedAt={meeting.startedAt} />
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCopyInvite}
+            className="h-8 border-zinc-700 bg-zinc-800/70 text-xs text-zinc-100 hover:bg-zinc-700 hover:text-white"
+          >
             {copied ? (
-              <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-500" />
+              <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-400" />
             ) : (
               <Copy className="mr-1.5 h-3.5 w-3.5" />
             )}
-            Invite
+            <span className="hidden sm:inline font-mono">{meeting.joinCode}</span>
+            <span className="sm:hidden">Invite</span>
           </Button>
         </div>
-      </div>
+      </header>
 
       {mediaError && (
-        <div className="border-b bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-300">
+        <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-300">
           {mediaError}
         </div>
       )}
 
-      {/* Main Stage + Optional Side Drawer */}
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* Stage */}
-        <div className="flex min-w-0 flex-1 flex-col gap-3 bg-zinc-950 p-3 sm:p-4">
-          {/* Presenter Spotlight (works in BOTH Audio-Only and Video modes) */}
+      {/* Main Stage + Bounded Side Drawer */}
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        {/* Stage Canvas */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-gradient-to-b from-zinc-950 via-zinc-900/70 to-zinc-950 p-3 sm:p-4">
+          {/* Presenter Spotlight */}
           {hasPresenterSpotlight && (
-            <div className="relative overflow-hidden rounded-xl border border-zinc-800 bg-black">
-              <div className="absolute left-3 top-3 z-10 flex items-center gap-2 rounded-full bg-zinc-900/85 px-3 py-1 text-xs font-medium text-white">
-                <Monitor className="h-3.5 w-3.5 text-emerald-400" />
-                {screenSharing && screenStream
-                  ? "You are presenting your screen"
-                  : `${remotePresenter?.fullName ?? "Participant"} is presenting`}
+            <div className="relative flex min-h-[240px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-zinc-800 bg-black">
+              <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full bg-zinc-900/90 px-3 py-1 text-xs font-medium text-white shadow">
+                <Monitor className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span className="truncate">
+                  {screenSharing && screenStream
+                    ? "You are presenting your screen"
+                    : `${remotePresenter?.fullName ?? "Participant"} is presenting`}
+                </span>
               </div>
               <StreamVideo
                 stream={
@@ -366,22 +390,27 @@ export function MeetingCallRoom({
                       : null
                 }
                 muted={Boolean(screenSharing && screenStream)}
-                className="max-h-[48vh] w-full object-contain"
+                className="h-full max-h-[52vh] w-full object-contain"
               />
             </div>
           )}
 
-          {/* Participant Tiles Grid */}
+          {/* Participant Tiles Grid (or compact filmstrip during screen share) */}
           <div
             className={cn(
-              "grid min-w-0 flex-1 gap-3",
+              "min-w-0",
               hasPresenterSpotlight
-                ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
-                : activeParticipants.length <= 1
-                  ? "grid-cols-1"
-                  : activeParticipants.length <= 4
-                    ? "grid-cols-1 sm:grid-cols-2"
-                    : "grid-cols-2 lg:grid-cols-3"
+                ? "flex shrink-0 gap-2.5 overflow-x-auto pb-1"
+                : cn(
+                    "grid flex-1 place-content-center gap-3",
+                    activeParticipants.length === 1
+                      ? "mx-auto w-full max-w-3xl grid-cols-1"
+                      : activeParticipants.length === 2
+                        ? "grid-cols-1 sm:grid-cols-2"
+                        : activeParticipants.length <= 4
+                          ? "grid-cols-1 sm:grid-cols-2"
+                          : "grid-cols-2 lg:grid-cols-3"
+                  )
             )}
           >
             {activeParticipants.map((participant) => {
@@ -396,10 +425,17 @@ export function MeetingCallRoom({
                 <div
                   key={participant.userId}
                   className={cn(
-                    "relative flex min-h-[160px] flex-col items-center justify-center overflow-hidden rounded-xl border bg-zinc-900 text-zinc-100",
+                    "relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border bg-zinc-900/90 text-zinc-100 transition-all",
+                    hasPresenterSpotlight
+                      ? "h-28 w-44 shrink-0"
+                      : activeParticipants.length === 1
+                        ? "aspect-video max-h-[56vh] w-full"
+                        : "aspect-video min-h-[160px] w-full",
                     participant.handRaised
-                      ? "border-amber-400 ring-1 ring-amber-400/50"
-                      : "border-zinc-800"
+                      ? "border-amber-400 ring-2 ring-amber-400/40"
+                      : !participant.audioMuted
+                        ? "border-zinc-700/90"
+                        : "border-zinc-800"
                   )}
                 >
                   {showVideo ? (
@@ -410,90 +446,108 @@ export function MeetingCallRoom({
                     />
                   ) : (
                     <>
-                      {/* Still attach hidden audio element for remote audio-only streams */}
                       {!isSelf && stream && (
                         <StreamVideo stream={stream} muted={false} className="hidden" />
                       )}
-                      <div className="flex flex-col items-center gap-2.5 p-4 text-center">
-                        <Avatar
+                      <div className="flex max-w-full flex-col items-center gap-2 px-3 text-center">
+                        <div
                           className={cn(
-                            "h-16 w-16 border-2",
-                            participant.audioMuted
-                              ? "border-zinc-700"
-                              : "border-emerald-500/70"
+                            "rounded-full p-1 transition-all",
+                            !participant.audioMuted &&
+                              "ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-zinc-900"
                           )}
                         >
-                          <AvatarFallback className="bg-zinc-800 text-base font-semibold text-zinc-100">
-                            {getInitials(participant.fullName)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <p className="max-w-full truncate text-sm font-medium">
-                          {participant.fullName} {isSelf ? "(You)" : ""}
-                        </p>
+                          <Avatar
+                            className={cn(
+                              hasPresenterSpotlight ? "h-10 w-10" : "h-16 w-16 sm:h-20 sm:w-20"
+                            )}
+                          >
+                            <AvatarFallback className="bg-zinc-800 text-base font-semibold text-zinc-100">
+                              {getInitials(participant.fullName)}
+                            </AvatarFallback>
+                          </Avatar>
+                        </div>
+                        {!hasPresenterSpotlight && (
+                          <p className="max-w-full truncate text-sm font-medium text-zinc-200">
+                            {participant.fullName}
+                            {isSelf ? " (You)" : ""}
+                          </p>
+                        )}
                       </div>
                     </>
                   )}
 
-                  {/* Top-right badges (Hand Raised / Screen Sharing) */}
-                  <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
+                  {/* Top-right status badges */}
+                  <div className="absolute right-2 top-2 flex items-center gap-1">
                     {participant.handRaised && (
-                      <Badge className="gap-1 bg-amber-500 text-zinc-950 hover:bg-amber-500">
+                      <Badge className="h-5 gap-1 bg-amber-500 px-1.5 text-[10px] text-zinc-950 hover:bg-amber-500">
                         <Hand className="h-3 w-3" />
                         Hand
                       </Badge>
                     )}
                     {participant.screenSharing && (
-                      <Badge className="gap-1 bg-emerald-600 text-white hover:bg-emerald-600">
+                      <Badge className="h-5 gap-1 bg-emerald-600 px-1.5 text-[10px] text-white hover:bg-emerald-600">
                         <Monitor className="h-3 w-3" />
                         Presenting
                       </Badge>
                     )}
                   </div>
 
-                  {/* Bottom-left Name & Mic Indicator */}
-                  <div className="absolute bottom-2.5 left-2.5 flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-md bg-zinc-950/80 px-2 py-1 text-xs backdrop-blur">
+                  {/* Bottom-left glass nameplate */}
+                  <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full bg-zinc-950/75 px-2.5 py-1 text-xs backdrop-blur-md">
                     {participant.audioMuted ? (
                       <MicOff className="h-3.5 w-3.5 shrink-0 text-rose-400" />
                     ) : (
                       <Mic className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                     )}
-                    <span className="truncate">
+                    <span className="truncate font-medium text-zinc-100">
                       {participant.fullName}
                       {isSelf ? " (You)" : ""}
                     </span>
-                    {participant.role === "HOST" && (
-                      <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                    {participant.role === "HOST" && !hasPresenterSpotlight && (
+                      <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
                         Host
-                      </Badge>
+                      </span>
                     )}
                   </div>
                 </div>
               )
             })}
           </div>
+
+          {/* Helpful solo-call waiting pill */}
+          {activeParticipants.length === 1 && !hasPresenterSpotlight && (
+            <div className="mx-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-4 py-1.5 text-xs text-zinc-400">
+              <UserPlus className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span>You’re the first one here. Share invite code</span>
+              <code className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-200">
+                {meeting.joinCode}
+              </code>
+            </div>
+          )}
         </div>
 
-        {/* Side Drawer: Participants or Notes & Whiteboard */}
+        {/* Bounded Side Drawer: Participants or Notes & Whiteboard */}
         {sidePanel !== "none" && (
-          <aside className="flex w-full shrink-0 flex-col border-t bg-background lg:w-80 lg:border-l lg:border-t-0">
-            <div className="flex items-center justify-between border-b px-4 py-2.5">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <aside className="flex min-h-0 w-72 shrink-0 flex-col border-l border-zinc-800 bg-background text-foreground sm:w-80">
+            <div className="flex shrink-0 items-center justify-between border-b px-3.5 py-2.5">
+              <h3 className="flex min-w-0 items-center gap-2 truncate text-sm font-semibold">
                 {sidePanel === "participants" ? (
                   <>
-                    <Users className="h-4 w-4" />
-                    Participants ({activeParticipants.length})
+                    <Users className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Participants ({activeParticipants.length})</span>
                   </>
                 ) : (
                   <>
-                    <FileText className="h-4 w-4" />
-                    Notes & Whiteboard
+                    <FileText className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Notes & Whiteboard</span>
                   </>
                 )}
               </h3>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="h-7 w-7 shrink-0"
                 aria-label="Close side panel"
                 onClick={() => setSidePanel("none")}
               >
@@ -502,7 +556,7 @@ export function MeetingCallRoom({
             </div>
 
             {sidePanel === "participants" ? (
-              <div className="flex-1 space-y-2 overflow-y-auto p-3">
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
                 {activeParticipants.map((p) => {
                   const isSelf = p.userId === currentUserId
                   return (
@@ -550,12 +604,12 @@ export function MeetingCallRoom({
                 })}
               </div>
             ) : (
-              <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
-                <div className="rounded-lg border bg-muted/30 p-3">
+              <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+                <div className="shrink-0 rounded-lg border bg-muted/30 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <PenTool className="h-3.5 w-3.5" />
+                        <PenTool className="h-3.5 w-3.5 shrink-0" />
                         Collaborative Whiteboard
                       </p>
                       <p className="truncate text-sm font-medium">
@@ -566,15 +620,15 @@ export function MeetingCallRoom({
                       to="/app/whiteboards"
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-8 items-center justify-center rounded-md border bg-background px-3 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                      className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-background px-2.5 text-xs font-medium shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
                     >
                       Open
-                      <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                      <ExternalLink className="ml-1 h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </div>
 
-                <div className="flex flex-1 flex-col gap-2">
+                <div className="flex min-h-0 flex-1 flex-col gap-2">
                   <label
                     htmlFor="live-meeting-notes"
                     className="text-xs font-medium text-muted-foreground"
@@ -586,7 +640,7 @@ export function MeetingCallRoom({
                     value={notesDraft}
                     onChange={(e) => setNotesDraft(e.target.value)}
                     placeholder="Capture decisions, action items, and follow-ups..."
-                    className="min-h-[220px] flex-1 resize-none"
+                    className="min-h-[180px] flex-1 resize-none"
                   />
                   <Button
                     size="sm"
@@ -607,76 +661,125 @@ export function MeetingCallRoom({
         )}
       </div>
 
-      {/* Bottom Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-muted/40 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Centered Studio Control Dock */}
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 bg-zinc-900/95 px-4 py-3 backdrop-blur">
+        {/* Left: Quick Mode Indicator (desktop) */}
+        <div className="hidden min-w-0 items-center gap-2 text-xs text-zinc-400 lg:flex">
+          <span className="truncate font-mono">{meeting.joinCode}</span>
+        </div>
+
+        {/* Center: Primary Media Controls */}
+        <div className="mx-auto flex flex-wrap items-center justify-center gap-2">
           <Button
             type="button"
             variant={audioMuted ? "destructive" : "secondary"}
             size="sm"
+            className={cn(
+              "h-10 rounded-full px-3.5",
+              !audioMuted && "bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
+            )}
             aria-label={audioMuted ? "Unmute microphone" : "Mute microphone"}
             onClick={toggleAudio}
           >
             {audioMuted ? (
-              <MicOff className="mr-1.5 h-4 w-4" />
+              <MicOff className="h-4 w-4 sm:mr-1.5" />
             ) : (
-              <Mic className="mr-1.5 h-4 w-4" />
+              <Mic className="h-4 w-4 sm:mr-1.5" />
             )}
-            {audioMuted ? "Unmute" : "Mute"}
+            <span className="hidden sm:inline">{audioMuted ? "Unmute" : "Mute"}</span>
           </Button>
 
           <Button
             type="button"
             variant={videoEnabled ? "secondary" : "outline"}
             size="sm"
+            className={cn(
+              "h-10 rounded-full px-3.5",
+              videoEnabled
+                ? "bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
+                : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            )}
             aria-label={videoEnabled ? "Turn camera off" : "Turn camera on"}
             onClick={() => void toggleVideo()}
           >
             {videoEnabled ? (
-              <Video className="mr-1.5 h-4 w-4" />
+              <Video className="h-4 w-4 sm:mr-1.5" />
             ) : (
-              <VideoOff className="mr-1.5 h-4 w-4" />
+              <VideoOff className="h-4 w-4 sm:mr-1.5" />
             )}
-            {videoEnabled ? "Stop Video" : "Start Video"}
+            <span className="hidden sm:inline">{videoEnabled ? "Stop Video" : "Camera"}</span>
           </Button>
 
           <Button
             type="button"
             variant={screenSharing ? "default" : "outline"}
             size="sm"
+            className={cn(
+              "h-10 rounded-full px-3.5",
+              !screenSharing &&
+                "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            )}
             aria-label={screenSharing ? "Stop screen sharing" : "Share screen"}
             onClick={() => void toggleScreenShare()}
           >
             {screenSharing ? (
-              <MonitorOff className="mr-1.5 h-4 w-4" />
+              <MonitorOff className="h-4 w-4 sm:mr-1.5" />
             ) : (
-              <Monitor className="mr-1.5 h-4 w-4" />
+              <Monitor className="h-4 w-4 sm:mr-1.5" />
             )}
-            {screenSharing ? "Stop Share" : "Share Screen"}
+            <span className="hidden sm:inline">
+              {screenSharing ? "Stop Share" : "Share Screen"}
+            </span>
           </Button>
 
           <Button
             type="button"
             variant={handRaised ? "default" : "outline"}
             size="sm"
+            className={cn(
+              "h-10 rounded-full px-3.5",
+              handRaised
+                ? "bg-amber-500 text-zinc-950 hover:bg-amber-400"
+                : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            )}
             aria-label={handRaised ? "Lower hand" : "Raise hand"}
             onClick={toggleHandRaise}
           >
-            <Hand className="mr-1.5 h-4 w-4" />
-            {handRaised ? "Lower Hand" : "Raise Hand"}
+            <Hand className="h-4 w-4 sm:mr-1.5" />
+            <span className="hidden md:inline">
+              {handRaised ? "Lower Hand" : "Raise Hand"}
+            </span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            className="h-10 rounded-full px-4"
+            disabled={leaveMutation.isPending}
+            onClick={handleLeave}
+          >
+            <PhoneOff className="h-4 w-4 sm:mr-1.5" />
+            <span className="hidden sm:inline">Leave</span>
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Right: Side Drawers & Host Controls */}
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             variant={sidePanel === "participants" ? "default" : "outline"}
             size="sm"
+            className={cn(
+              "h-9 rounded-full px-3 text-xs",
+              sidePanel !== "participants" &&
+                "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+            )}
             onClick={() =>
               setSidePanel((p) => (p === "participants" ? "none" : "participants"))
             }
           >
-            <Users className="mr-1.5 h-4 w-4" />
+            <Users className="mr-1.5 h-3.5 w-3.5" />
             People ({activeParticipants.length})
           </Button>
 
@@ -684,21 +787,15 @@ export function MeetingCallRoom({
             type="button"
             variant={sidePanel === "notes" ? "default" : "outline"}
             size="sm"
+            className={cn(
+              "h-9 rounded-full px-3 text-xs",
+              sidePanel !== "notes" &&
+                "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+            )}
             onClick={() => setSidePanel((p) => (p === "notes" ? "none" : "notes"))}
           >
-            <FileText className="mr-1.5 h-4 w-4" />
+            <FileText className="mr-1.5 h-3.5 w-3.5" />
             Notes
-          </Button>
-
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={leaveMutation.isPending}
-            onClick={handleLeave}
-          >
-            <PhoneOff className="mr-1.5 h-4 w-4" />
-            Leave
           </Button>
 
           {isHostOrAdmin && (
@@ -706,16 +803,16 @@ export function MeetingCallRoom({
               type="button"
               variant="outline"
               size="sm"
-              className="border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+              className="h-9 rounded-full border-rose-500/40 bg-rose-950/40 px-3 text-xs text-rose-300 hover:bg-rose-600 hover:text-white"
               disabled={endMutation.isPending}
               onClick={handleEndForAll}
             >
-              <ShieldAlert className="mr-1.5 h-4 w-4" />
+              <ShieldAlert className="mr-1.5 h-3.5 w-3.5" />
               End for All
             </Button>
           )}
         </div>
-      </div>
+      </footer>
     </div>
   )
 }

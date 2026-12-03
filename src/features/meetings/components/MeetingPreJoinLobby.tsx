@@ -153,10 +153,21 @@ export function MeetingPreJoinLobby({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Left: Live Media Preview */}
-        <Card className="overflow-hidden lg:col-span-3">
-          <div className="relative flex aspect-video w-full items-center justify-center bg-zinc-950 text-zinc-100">
+        <Card className="min-w-0 overflow-hidden border-zinc-800/40 lg:col-span-3">
+          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-gradient-to-b from-zinc-950 via-zinc-900 to-zinc-950 text-zinc-100">
+            {/* Live Status Pill */}
+            <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full bg-zinc-950/75 px-2.5 py-1 text-[11px] font-medium text-zinc-200 backdrop-blur">
+              {audioMuted ? (
+                <MicOff className="h-3 w-3 text-rose-400" />
+              ) : (
+                <Mic className="h-3 w-3 text-emerald-400" />
+              )}
+              <span>{audioMuted ? "Mic muted" : "Mic ready"}</span>
+              <span className="text-zinc-500">•</span>
+              <span>{videoEnabled ? "Camera on" : "Audio-only"}</span>
+            </div>
             {videoEnabled && !previewError ? (
               <video
                 ref={videoRef}
@@ -255,7 +266,7 @@ export function MeetingPreJoinLobby({
         </Card>
 
         {/* Right: Meeting Details & Join CTA */}
-        <Card className="flex flex-col justify-between lg:col-span-2">
+        <Card className="flex min-w-0 flex-col justify-between lg:col-span-2">
           <CardHeader className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={meeting.status === "LIVE" ? "default" : "secondary"}>

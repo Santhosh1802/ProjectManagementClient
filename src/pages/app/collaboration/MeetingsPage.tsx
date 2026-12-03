@@ -105,8 +105,8 @@ function MeetingCard({
   const isAudioOnly = meeting.mode === "AUDIO_ONLY"
 
   return (
-    <Card className="flex flex-col justify-between transition-colors hover:border-primary/40">
-      <CardHeader className="space-y-2 pb-3">
+    <Card className="flex min-w-0 flex-col justify-between overflow-hidden transition-colors hover:border-primary/40">
+      <CardHeader className="min-w-0 space-y-2 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {meeting.status === "LIVE" ? (
@@ -380,6 +380,61 @@ export default function MeetingsPage() {
             </div>
           }
         />
+
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            disabled={quickCreateMutation.isPending}
+            onClick={() => void handleQuickStart("VIDEO")}
+            className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4 text-left transition-all hover:border-primary/60 hover:bg-primary/5"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Video className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">Instant Video Meeting</p>
+              <p className="truncate text-xs text-muted-foreground">
+                HD video, audio & screen share
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            disabled={quickCreateMutation.isPending}
+            onClick={() => void handleQuickStart("AUDIO_ONLY")}
+            className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4 text-left transition-all hover:border-emerald-500/60 hover:bg-emerald-500/5"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <Headphones className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">Quick Audio Huddle</p>
+              <p className="truncate text-xs text-muted-foreground">
+                Low-latency voice + screen share
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDialogDefaults({ mode: "VIDEO", instant: false })
+              setDialogOpen(true)
+            }}
+            className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4 text-left transition-all hover:border-primary/60 hover:bg-muted/40"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+              <CalendarClock className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">Schedule Meeting</p>
+              <p className="truncate text-xs text-muted-foreground">
+                Link project, agenda & invite code
+              </p>
+            </div>
+          </button>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/20 p-4">
           <div className="min-w-0">
