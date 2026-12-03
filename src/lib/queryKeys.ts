@@ -90,5 +90,14 @@ export const timeTrackingKeys = {
   projectBudget: (projectId: string) => [...timeTrackingKeys.all, "project-budget", projectId] as const,
 }
 
+export const integrationKeys = {
+  all: ["integrations"] as const,
+  webhooks: (workspaceId: string) => [...integrationKeys.all, "webhooks", workspaceId] as const,
+  webhookLogs: (workspaceId: string, webhookId: string) =>
+    [...integrationKeys.all, "webhook-logs", workspaceId, webhookId] as const,
+  reminders: (workspaceId: string) => [...integrationKeys.all, "reminders", workspaceId] as const,
+  calendarFeed: () => [...integrationKeys.all, "calendar-feed"] as const,
+}
+
 
 

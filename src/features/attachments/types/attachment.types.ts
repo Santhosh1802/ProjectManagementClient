@@ -8,4 +8,14 @@ export interface TaskAttachment {
   contentType: string
   fileSize: number
   createdAt: string
+  attachmentType?: "FILE" | "EXTERNAL_LINK"
+  storageProvider?: string
+  externalUrl?: string | null
+  externalProvider?: string | null
+}
+
+export interface CreateExternalLinkAttachmentRequest {
+  title: string
+  externalUrl: string
+  externalProvider?: string
 }

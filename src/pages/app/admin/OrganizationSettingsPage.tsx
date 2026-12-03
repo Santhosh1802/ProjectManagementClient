@@ -11,6 +11,7 @@ import {
   Shield,
   Trash2,
   AlertTriangle,
+  Webhook,
 } from "lucide-react"
 
 import { useAppSelector } from "@/hooks/redux-hooks"
@@ -34,6 +35,7 @@ import {
 } from "@/features/workspaces/schemas/workspace.schema"
 import { InviteMemberDialog } from "@/features/workspaces/components/InviteMemberDialog"
 import { TransferOwnershipDialog } from "@/features/workspaces/components/TransferOwnershipDialog"
+import { WorkspaceIntegrationsTab } from "@/features/integrations/components/WorkspaceIntegrationsTab"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
@@ -200,6 +202,10 @@ export default function OrganizationSettingsPage() {
           <TabsTrigger value="general" className="gap-2">
             <Building2 className="size-4" />
             General Settings
+          </TabsTrigger>
+          <TabsTrigger value="integrations" className="gap-2">
+            <Webhook className="size-4" />
+            Integrations &amp; Reminders
           </TabsTrigger>
         </TabsList>
 
@@ -510,6 +516,16 @@ export default function OrganizationSettingsPage() {
                 </div>
               </CardContent>
             </Card>
+          )}
+        </TabsContent>
+
+        {/* Integrations & Reminders Tab */}
+        <TabsContent value="integrations" className="space-y-4 min-w-0">
+          {workspaceId && (
+            <WorkspaceIntegrationsTab
+              workspaceId={workspaceId}
+              canManage={Boolean(isAdmin)}
+            />
           )}
         </TabsContent>
       </Tabs>

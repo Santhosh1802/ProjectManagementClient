@@ -14,6 +14,12 @@ vi.mock("@/features/workspaces/hooks/useWorkspaces", () => ({
   useTransferOwnershipMutation: vi.fn(),
 }))
 
+vi.mock("@/features/integrations/components/WorkspaceIntegrationsTab", () => ({
+  WorkspaceIntegrationsTab: () => (
+    <div data-testid="workspace-integrations-tab">Integrations Tab</div>
+  ),
+}))
+
 const orgMembers: WorkspaceMember[] = Array.from({ length: 12 }, (_, idx) => ({
   id: `wm-${idx + 1}`,
   userId: `u-${idx + 1}`,

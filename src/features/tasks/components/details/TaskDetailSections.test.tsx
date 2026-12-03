@@ -16,6 +16,7 @@ vi.mock("@/features/activity/hooks/useActivityQuery", () => ({
 vi.mock("@/features/attachments/hooks/useAttachmentsQuery", () => ({
   useTaskAttachmentsQuery: vi.fn(),
   useUploadAttachmentMutation: vi.fn(),
+  useAttachExternalLinkMutation: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   useDeleteAttachmentMutation: vi.fn(),
 }))
 
