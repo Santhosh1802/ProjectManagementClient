@@ -230,7 +230,12 @@ export function MeetingPreJoinLobby({
                 onValueChange={(v) => setSelectedAudioId(!v || v === "__default__" ? "" : v)}
               >
                 <SelectTrigger aria-label="Select microphone" className="w-full min-w-0">
-                  <SelectValue placeholder="Default microphone" />
+                  <SelectValue placeholder="System Default">
+                    {selectedAudioId
+                      ? audioInputs.find((d) => d.deviceId === selectedAudioId)?.label ??
+                        "Selected Microphone"
+                      : "System Default"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__default__">System Default</SelectItem>
@@ -250,7 +255,12 @@ export function MeetingPreJoinLobby({
                 onValueChange={(v) => setSelectedVideoId(!v || v === "__default__" ? "" : v)}
               >
                 <SelectTrigger aria-label="Select camera" className="w-full min-w-0">
-                  <SelectValue placeholder="Default camera" />
+                  <SelectValue placeholder="System Default">
+                    {selectedVideoId
+                      ? videoInputs.find((d) => d.deviceId === selectedVideoId)?.label ??
+                        "Selected Camera"
+                      : "System Default"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__default__">System Default</SelectItem>

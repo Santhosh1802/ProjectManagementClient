@@ -59,22 +59,31 @@ export function useMediaDevices() {
     }
     try {
       const devices = await navigator.mediaDevices.enumerateDevices()
-      setAudioInputs(
-        devices
-          .filter((d) => d.kind === "audioinput")
-          .map((d, idx) => ({
-            deviceId: d.deviceId,
-            label: d.label || `Microphone ${idx + 1}`,
-          }))
-      )
-      setVideoInputs(
-        devices
-          .filter((d) => d.kind === "videoinput")
-          .map((d, idx) => ({
-            deviceId: d.deviceId,
-            label: d.label || `Camera ${idx + 1}`,
-          }))
-      )
+      const seenAudio = new Set<string>()
+      const seenVideo = new Set<string>()
+      const nextAudio: MediaDeviceOption[] = []
+      const nextVideo: MediaDeviceOption[] = []
+
+      for (const d of devices) {
+        const id = d.deviceId?.trim()
+        if (!id || id === "default" || id === "communications") continue
+        if (d.kind === "audioinput" && !seenAudio.has(id)) {
+          seenAudio.add(id)
+          nextAudio.push({
+            deviceId: id,
+            label: d.label?.trim() || `Microphone ${nextAudio.length + 1}`,
+          })
+        } else if (d.kind === "videoinput" && !seenVideo.has(id)) {
+          seenVideo.add(id)
+          nextVideo.push({
+            deviceId: id,
+            label: d.label?.trim() || `Camera ${nextVideo.length + 1}`,
+          })
+        }
+      }
+
+      setAudioInputs(nextAudio)
+      setVideoInputs(nextVideo)
     } catch {
       // Ignore permission-restricted enumeration errors
     }
