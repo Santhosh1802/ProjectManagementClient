@@ -1,6 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { analyticsKeys } from "@/lib/queryKeys"
 import {
+  captureProjectSnapshot,
+  getHistoricalAnalytics,
   getOverviewAnalytics,
   getProjectAnalytics,
   getWorkloadAnalytics,
@@ -28,5 +30,36 @@ export function useWorkloadAnalyticsQuery(projectId?: string | null) {
     queryKey: analyticsKeys.workload(projectId),
     queryFn: () => getWorkloadAnalytics(projectId),
     staleTime: 60 * 1000,
+  })
+}
+
+export function useHistoricalAnalyticsQuery(
+  projectId?: string | null,
+  days = 30,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: analyticsKeys.historical(projectId, days),
+    queryFn: () => getHistoricalAnalytics(projectId, days),
+    enabled,
+    staleTime: 60 * 1000,
+  })
+}
+
+export function useCaptureSnapshotMutation(projectId?: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (targetProjectId?: string) => {
+      const id = targetProjectId ?? projectId
+      if (!id) {
+        return Promise.reject(new Error("Project ID is required to capture snapshot"))
+      }
+      return captureProjectSnapshot(id)
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: [...analyticsKeys.all, "historical"],
+      })
+    },
   })
 }

@@ -60,6 +60,8 @@ export const analyticsKeys = {
   overview: () => [...analyticsKeys.all, "overview"] as const,
   project: (projectId?: string | null) => [...analyticsKeys.all, "project", projectId] as const,
   workload: (projectId?: string | null) => [...analyticsKeys.all, "workload", projectId] as const,
+  historical: (projectId?: string | null, days = 30) =>
+    [...analyticsKeys.all, "historical", projectId ?? "ALL", days] as const,
 }
 
 export const savedViewKeys = {

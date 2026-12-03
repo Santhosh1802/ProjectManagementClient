@@ -1,6 +1,8 @@
 import api from "@/config/api"
 import type { ApiResponse } from "@/features/projects/types/project.types"
 import type {
+  BurndownPoint,
+  HistoricalAnalytics,
   OverviewAnalytics,
   ProjectAnalytics,
   WorkloadAnalytics,
@@ -34,5 +36,36 @@ export async function getWorkloadAnalytics(projectId?: string | null): Promise<W
     params.projectId = projectId
   }
   const res = await api.get<ApiResponse<WorkloadAnalytics>>("/analytics/workload", { params })
+  return res.data.data
+}
+
+/**
+ * Fetch historical burndown, velocity, cycle time, bottlenecks, and time/budget report.
+ * GET /api/analytics/historical?projectId=...&days=30
+ */
+export async function getHistoricalAnalytics(
+  projectId?: string | null,
+  days = 30
+): Promise<HistoricalAnalytics> {
+  const params: Record<string, string | number> = { days }
+  if (projectId) {
+    params.projectId = projectId
+  }
+  const res = await api.get<ApiResponse<HistoricalAnalytics>>("/analytics/historical", {
+    params,
+  })
+  return res.data.data
+}
+
+/**
+ * Capture or refresh today's daily metric snapshot for a project.
+ * POST /api/analytics/projects/{projectId}/snapshots
+ */
+export async function captureProjectSnapshot(
+  projectId: string
+): Promise<BurndownPoint> {
+  const res = await api.post<ApiResponse<BurndownPoint>>(
+    `/analytics/projects/${projectId}/snapshots`
+  )
   return res.data.data
 }

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import {
   Activity,
+  BarChart3,
   Bell,
   Building2,
   Check,
@@ -249,6 +250,12 @@ export default function AppSidebar() {
       url: "/app/dashboard",
       icon: LayoutDashboard,
       shortcut: ["G", "D"],
+    },
+    {
+      id: "reports",
+      title: "Reports",
+      url: "/app/reports",
+      icon: BarChart3,
     },
     {
       id: "projects",

@@ -23,6 +23,7 @@ const PublicNotFoundPage = lazy(
 
 // App pages
 const Dashboard = lazy(() => import("@/pages/app/dashboard/Dashboard"))
+const ReportsPage = lazy(() => import("@/pages/app/dashboard/ReportsPage"))
 const ProfilePage = lazy(() => import("@/pages/app/users/ProfilePage"))
 const ProjectPage = lazy(() => import("@/pages/app/projects/ProjectPage"))
 const ProjectDetailsPage = lazy(() => import("@/pages/app/projects/ProjectDetailsPage"))
@@ -67,6 +68,7 @@ export default function AppRoutes() {
         {/* Application routes */}
         <Route path="/app" element={<AppLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="projects" element={<ProjectPage />} />
           <Route path="projects/create" element={<CreateProjectPage />} />

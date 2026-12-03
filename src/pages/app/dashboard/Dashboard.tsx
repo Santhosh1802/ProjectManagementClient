@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/chart"
 import {
   ArrowRight,
+  BarChart3,
   Briefcase,
   Clock,
   FolderKanban,
@@ -249,6 +250,17 @@ export default function Dashboard() {
         description="Comprehensive workspace metrics, velocity distributions, and team workload insights."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/app/reports")}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <BarChart3 className="size-3.5" />
+              <span>Reports</span>
+            </Button>
+
             {/* Project Filter */}
             <div className="w-[180px] sm:w-[220px]">
               <Select

@@ -86,3 +86,64 @@ export interface MemberWorkload {
 export interface WorkloadAnalytics {
   members: MemberWorkload[]
 }
+
+export interface BurndownPoint {
+  date: string
+  totalScope: number
+  remainingTasks: number
+  completedTasks: number
+  idealRemaining: number
+}
+
+export interface VelocityPoint {
+  periodLabel: string
+  periodStart: string
+  periodEnd: string
+  createdCount: number
+  completedCount: number
+  loggedHours: number
+}
+
+export interface BottleneckItem {
+  taskId: string
+  title: string
+  taskStatus: string
+  taskPriority: string
+  assignedToName: string
+  ageHours: number
+  overdue: boolean
+}
+
+export interface CycleTimeSummary {
+  avgCycleTimeHours: number
+  medianCycleTimeHours: number
+  avgLeadTimeHours: number
+  sampleSize: number
+  avgCycleTimeByPriority: Record<string, number>
+  slowestTasks: BottleneckItem[]
+}
+
+export interface TimeBudgetReportRow {
+  projectId: string
+  projectName: string
+  projectStatus: string
+  loggedHours: number
+  billableHours: number
+  budgetAmount: number | null
+  budgetCurrency: string
+  totalBurn: number
+  burnPercent: number | null
+  healthStatus: string
+}
+
+export interface HistoricalAnalytics {
+  projectId: string | null
+  projectName: string
+  rangeDays: number
+  rangeStart: string
+  rangeEnd: string
+  burndown: BurndownPoint[]
+  velocity: VelocityPoint[]
+  cycleTime: CycleTimeSummary
+  timeBudgetReport: TimeBudgetReportRow[]
+}
