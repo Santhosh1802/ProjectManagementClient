@@ -23,6 +23,12 @@ export interface Project {
   startDate: string
   dueDate: string
   owner: ProjectOwner
+  workspaceId?: string | null
+  workspaceName?: string | null
+  budgetAmount?: number | null
+  budgetCurrency?: string
+  defaultHourlyRate?: number | null
+  budgetAlertThreshold?: number
   createdAt: string
   updatedAt: string
 }
@@ -176,6 +182,12 @@ export interface ProjectMemberProject {
   startDate: string
   dueDate: string
   owner: ProjectOwner
+  workspaceId?: string | null
+  workspaceName?: string | null
+  budgetAmount?: number | null
+  budgetCurrency?: string
+  defaultHourlyRate?: number | null
+  budgetAlertThreshold?: number
   createdAt: string
   updatedAt: string
 }
@@ -185,6 +197,8 @@ export interface ProjectMember {
   user: ProjectMemberUser
   project: ProjectMemberProject
   projectRole: ProjectRole
+  weeklyCapacityHours?: number
+  hourlyRate?: number | null
   joinedAt: string
 }
 export type ProjectView = "card" | "list" | "table"

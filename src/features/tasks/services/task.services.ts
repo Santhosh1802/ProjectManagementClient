@@ -46,6 +46,9 @@ export async function createTask(
       ...(request.workflowColumnId !== undefined
         ? { workflowColumnId: request.workflowColumnId }
         : {}),
+      ...(request.estimatedHours !== undefined
+        ? { estimatedHours: request.estimatedHours }
+        : {}),
       projectId: request.projectId,
       assignedToId: request.assignedToId,
       ...(request.assigneeIds !== undefined
@@ -192,6 +195,12 @@ export async function updateTaskDetails(
         : {}),
       ...(request.workflowColumnId !== undefined
         ? { workflowColumnId: request.workflowColumnId }
+        : {}),
+      ...(request.estimatedHours !== undefined
+        ? { estimatedHours: request.estimatedHours }
+        : {}),
+      ...(request.clearEstimatedHours !== undefined
+        ? { clearEstimatedHours: request.clearEstimatedHours }
         : {}),
       projectId: request.projectId,
       assignedToId: request.assignedToId,
@@ -395,4 +404,4 @@ export async function updateTaskSchedule(
     request
   )
   return response.data.data
-}
+}

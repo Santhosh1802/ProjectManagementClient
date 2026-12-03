@@ -78,6 +78,8 @@ import {
 } from "@/features/tasks/components/views/TaskAssigneeAvatars"
 import TaskDependenciesSection from "@/features/tasks/components/details/TaskDependenciesSection"
 import TaskSubtasksSection from "@/features/tasks/components/details/TaskSubtasksSection"
+import { TaskTimeTrackingSection } from "@/features/timetracking/components/TaskTimeTrackingSection"
+import { formatDurationMinutes, formatHours } from "@/features/timetracking/utils/timeFormat"
 import { useTasksByProjectQuery } from "@/features/tasks/hooks/useTasksQuery"
 import { useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
 import { useProjectWorkflowColumnsQuery } from "@/features/workflow/hooks/useWorkflowColumnsQuery"
@@ -760,6 +762,30 @@ export default function TaskDetailsPage() {
 
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">
+                    Estimated hours
+                  </p>
+
+                  <div className="flex items-center gap-2 font-medium">
+                    <Clock3 className="size-4 text-muted-foreground" />
+                    {task.estimatedHours != null
+                      ? formatHours(task.estimatedHours)
+                      : "Not set"}
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">
+                    Time logged
+                  </p>
+
+                  <div className="flex items-center gap-2 font-medium">
+                    <Clock3 className="size-4 text-muted-foreground" />
+                    {formatDurationMinutes(task.loggedMinutes ?? 0)}
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">
                     Created
                   </p>
 
@@ -800,6 +826,13 @@ export default function TaskDetailsPage() {
               email: member.email,
             }))}
             canManage={true}
+          />
+
+          {/* Time Tracking Section */}
+          <TaskTimeTrackingSection
+            taskId={task.id}
+            taskTitle={task.title}
+            projectId={task.project?.id ?? ""}
           />
 
           {/* Dependencies Section */}

@@ -36,6 +36,7 @@ const WorkflowRuleEditorPage = lazy(() => import("@/pages/app/projects/WorkflowR
 const TaskPage = lazy(() => import("@/pages/app/tasks/TaskPage"))
 const CreateTaskPage = lazy(() => import("@/pages/app/tasks/CreateTaskPage"))
 const TaskDetailsPage = lazy(() => import("@/pages/app/tasks/TaskDetailsPage"))
+const TimesheetsPage = lazy(() => import("@/pages/app/tasks/TimesheetsPage"))
 const OrganizationSettingsPage = lazy(() => import("@/pages/app/admin/OrganizationSettingsPage"))
 
 const Settings = lazy(() => import("@/pages/app/admin/Settings"))
@@ -85,6 +86,7 @@ export default function AppRoutes() {
           <Route path="tasks" element={<TaskPage />} />
           <Route path="tasks/create" element={<CreateTaskPage />} />
           <Route path="tasks/:taskId" element={<TaskDetailsPage />} />
+          <Route path="timesheets" element={<TimesheetsPage />} />
           <Route path="organization/settings" element={<OrganizationSettingsPage />} />
           <Route element={<RoleGuard allowedRoles={ROUTE_ROLES.superAdmin} />}>
             <Route path="super-admin" element={<SuperAdminPage />} />

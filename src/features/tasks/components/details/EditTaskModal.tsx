@@ -97,6 +97,8 @@ export default function EditTaskModal({
       phaseId: task.phaseId ?? "",
       workflowColumnId: task.workflowColumnId ?? "",
       milestone: Boolean(task.milestone),
+      estimatedHours:
+        task.estimatedHours != null ? String(task.estimatedHours) : "",
       startDate: task.startDate ? task.startDate.slice(0, 10) : "",
       dueDate: task.dueDate ? task.dueDate.slice(0, 16).replace("T", " ") : "",
     },
@@ -200,6 +202,10 @@ export default function EditTaskModal({
           })()
         : null
 
+      const parsedEstimatedHours = values.estimatedHours?.trim()
+        ? Number(values.estimatedHours.trim())
+        : null
+
       const updated = await updateMutation.mutateAsync({
         id: task.id,
         title: values.title.trim(),
@@ -216,6 +222,12 @@ export default function EditTaskModal({
         phaseId: values.phaseId ? values.phaseId : null,
         clearPhase: !values.phaseId && Boolean(task.phaseId),
         workflowColumnId: values.workflowColumnId ? values.workflowColumnId : undefined,
+        estimatedHours:
+          parsedEstimatedHours !== null && !Number.isNaN(parsedEstimatedHours)
+            ? parsedEstimatedHours
+            : null,
+        clearEstimatedHours:
+          parsedEstimatedHours === null && task.estimatedHours != null,
         dueDate: formattedDueDate,
       })
 
@@ -529,6 +541,26 @@ export default function EditTaskModal({
                 <span>Mark as milestone</span>
               </label>
             </div>
+          </div>
+
+          {/* Estimated hours */}
+          <div className="space-y-1.5">
+            <label htmlFor="edit-task-estimated-hours" className="text-sm font-medium">
+              Estimated Hours (optional)
+            </label>
+            <Input
+              id="edit-task-estimated-hours"
+              type="number"
+              step="0.25"
+              min="0"
+              max="10000"
+              placeholder="e.g. 4.5"
+              disabled={isSubmitting}
+              {...register("estimatedHours")}
+            />
+            {errors.estimatedHours && (
+              <p className="text-xs text-destructive">{errors.estimatedHours.message}</p>
+            )}
           </div>
 
           <DialogFooter className="gap-3 pt-3 border-t">

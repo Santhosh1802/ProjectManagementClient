@@ -5,6 +5,7 @@ import {
   Clock,
   Download,
   Search,
+  SlidersHorizontal,
   Users,
 } from "lucide-react"
 
@@ -24,20 +25,48 @@ import {
 import DataPagination, { useClientPagination } from "@/components/common/DataPagination"
 import type { Task } from "@/features/tasks/types/task.types"
 import type { ProjectMember } from "@/features/projects/types/project.types"
+import { useProjectBudgetQuery } from "@/features/timetracking/hooks/useTimeTrackingQuery"
+import { MemberCapacityDialog } from "@/features/timetracking/components/MemberCapacityDialog"
+import type { MemberCapacityUtilization } from "@/features/timetracking/types/timetracking.types"
+import { formatHours } from "@/features/timetracking/utils/timeFormat"
+import { cn } from "@/lib/utils"
 
 interface TeamWorkloadPlanningViewProps {
   tasks: Task[]
   members: ProjectMember[]
+  projectId?: string
+  canManageCapacity?: boolean
 }
 
 export default function TeamWorkloadPlanningView({
   tasks,
   members,
+  projectId,
+  canManageCapacity = false,
 }: TeamWorkloadPlanningViewProps) {
   const [search, setSearch] = useState("")
   const [selectedMemberFilter, setSelectedMemberFilter] = useState<string>("ALL")
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
   const [priorityFilter, setPriorityFilter] = useState<string>("ALL")
+  const [editingMemberCapacity, setEditingMemberCapacity] = useState<{
+    userId: string
+    name: string
+    weeklyCapacityHours: number
+    hourlyRate: number | null
+  } | null>(null)
+
+  const { data: budgetSummary } = useProjectBudgetQuery(
+    projectId,
+    Boolean(projectId)
+  )
+
+  const utilizationByUserId = useMemo(() => {
+    const map = new Map<string, MemberCapacityUtilization>()
+    for (const u of budgetSummary?.memberUtilizations ?? []) {
+      map.set(u.userId, u)
+    }
+    return map
+  }, [budgetSummary?.memberUtilizations])
 
   const now = Date.now()
 
@@ -135,6 +164,27 @@ export default function TeamWorkloadPlanningView({
       { header: "Done", accessor: (w) => w.completed },
       { header: "Overdue", accessor: (w) => w.overdue },
       { header: "Completion %", accessor: (w) => w.completionRate },
+      ...(projectId
+        ? [
+            {
+              header: "Weekly Capacity (h)",
+              accessor: (w: (typeof filteredWorkloads)[number]) =>
+                utilizationByUserId.get(w.member.user.id)?.weeklyCapacityHours ??
+                w.member.weeklyCapacityHours ??
+                40,
+            },
+            {
+              header: "Logged This Week (h)",
+              accessor: (w: (typeof filteredWorkloads)[number]) =>
+                utilizationByUserId.get(w.member.user.id)?.loggedHoursThisWeek ?? 0,
+            },
+            {
+              header: "Weekly Utilization %",
+              accessor: (w: (typeof filteredWorkloads)[number]) =>
+                utilizationByUserId.get(w.member.user.id)?.weeklyUtilizationPercent ?? 0,
+            },
+          ]
+        : []),
     ])
     toast.add({
       type: "success",
@@ -323,10 +373,91 @@ export default function TeamWorkloadPlanningView({
                         </div>
                       </div>
 
-                      <Badge variant="outline" className="text-[10px] uppercase font-semibold shrink-0">
-                        {member.projectRole}
-                      </Badge>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Badge variant="outline" className="text-[10px] uppercase font-semibold shrink-0">
+                          {member.projectRole}
+                        </Badge>
+                        {canManageCapacity && projectId && (() => {
+                          const util = utilizationByUserId.get(member.user.id)
+                          return (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="size-7 text-muted-foreground hover:text-primary"
+                              title={`Edit capacity for ${fullName}`}
+                              aria-label={`Edit capacity for ${fullName}`}
+                              onClick={() =>
+                                setEditingMemberCapacity({
+                                  userId: member.user.id,
+                                  name: fullName,
+                                  weeklyCapacityHours:
+                                    util?.weeklyCapacityHours ??
+                                    member.weeklyCapacityHours ??
+                                    40,
+                                  hourlyRate: member.hourlyRate ?? null,
+                                })
+                              }
+                            >
+                              <SlidersHorizontal className="size-3.5" />
+                            </Button>
+                          )
+                        })()}
+                      </div>
                     </div>
+
+                    {/* Weekly Capacity & Utilization */}
+                    {projectId && (() => {
+                      const util = utilizationByUserId.get(member.user.id)
+                      const capacity =
+                        util?.weeklyCapacityHours ??
+                        member.weeklyCapacityHours ??
+                        40
+                      const loggedWeek = util?.loggedHoursThisWeek ?? 0
+                      const estOpen = util?.estimatedOpenHours ?? 0
+                      const utilPct = util?.weeklyUtilizationPercent ?? 0
+                      const isOver = Boolean(util?.overallocated || utilPct > 100)
+                      const isHigh = !isOver && utilPct >= 85
+                      return (
+                        <div className="space-y-1.5 rounded-lg border bg-muted/25 p-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                            <span className="font-medium text-foreground">
+                              Weekly Capacity
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {isOver && (
+                                <Badge
+                                  variant="destructive"
+                                  className="px-1.5 py-0 text-[9px]"
+                                >
+                                  Overallocated
+                                </Badge>
+                              )}
+                              <span className="font-mono font-semibold text-foreground">
+                                {formatHours(loggedWeek)} / {formatHours(capacity)}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className={cn(
+                                "h-full transition-all duration-300",
+                                isOver
+                                  ? "bg-destructive"
+                                  : isHigh
+                                    ? "bg-amber-500"
+                                    : "bg-emerald-500"
+                              )}
+                              style={{ width: `${Math.min(100, utilPct)}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                            <span>{utilPct}% logged this week</span>
+                            <span>Planned open: {formatHours(estOpen)}</span>
+                          </div>
+                        </div>
+                      )
+                    })()}
 
                     {/* Progress Bar */}
                     <div className="space-y-1 pt-1">
@@ -417,6 +548,21 @@ export default function TeamWorkloadPlanningView({
             onPageSizeChange={setPageSize}
           />
         </div>
+      )}
+
+      {projectId && editingMemberCapacity && (
+        <MemberCapacityDialog
+          open={Boolean(editingMemberCapacity)}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setEditingMemberCapacity(null)
+          }}
+          projectId={projectId}
+          userId={editingMemberCapacity.userId}
+          memberName={editingMemberCapacity.name}
+          currentWeeklyCapacityHours={editingMemberCapacity.weeklyCapacityHours}
+          currentHourlyRate={editingMemberCapacity.hourlyRate}
+          budgetCurrency={budgetSummary?.budgetCurrency ?? "USD"}
+        />
       )}
     </div>
   )

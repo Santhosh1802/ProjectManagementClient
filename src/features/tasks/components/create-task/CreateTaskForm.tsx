@@ -84,6 +84,7 @@ export default function CreateTaskForm({
       phaseId: "",
       workflowColumnId: defaultColumnId ?? "",
       milestone: false,
+      estimatedHours: "",
       startDate: "",
       dueDate: "",
     },
@@ -521,27 +522,50 @@ export default function CreateTaskForm({
           />
         </Field>
 
-        <div className="flex items-center gap-3 rounded-lg border bg-muted/20 p-3 md:mt-6">
-          <Controller
-            name="milestone"
-            control={form.control}
-            render={({ field }) => (
-              <Checkbox
-                id="task-milestone"
-                checked={Boolean(field.value)}
-                disabled={isSubmitting}
-                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
-              />
-            )}
+        <Field data-invalid={!!errors.estimatedHours}>
+          <FieldLabel htmlFor="task-estimated-hours">
+            Estimated hours (optional)
+          </FieldLabel>
+          <Input
+            id="task-estimated-hours"
+            type="number"
+            step="0.25"
+            min="0"
+            max="10000"
+            placeholder="e.g. 4.5"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.estimatedHours}
+            {...register("estimatedHours")}
           />
-          <label
-            htmlFor="task-milestone"
-            className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"
-          >
-            <Diamond className="size-4 text-amber-500" />
-            <span>Mark task as a milestone</span>
-          </label>
-        </div>
+          <FieldDescription>
+            Used for time tracking progress and capacity planning.
+          </FieldDescription>
+          {errors.estimatedHours && (
+            <FieldError errors={[errors.estimatedHours]} />
+          )}
+        </Field>
+      </div>
+
+      <div className="flex items-center gap-3 rounded-lg border bg-muted/20 p-3">
+        <Controller
+          name="milestone"
+          control={form.control}
+          render={({ field }) => (
+            <Checkbox
+              id="task-milestone"
+              checked={Boolean(field.value)}
+              disabled={isSubmitting}
+              onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+            />
+          )}
+        />
+        <label
+          htmlFor="task-milestone"
+          className="flex cursor-pointer items-center gap-1.5 text-sm font-medium"
+        >
+          <Diamond className="size-4 text-amber-500" />
+          <span>Mark task as a milestone</span>
+        </label>
       </div>
 
       {/* Actions */}

@@ -57,6 +57,16 @@ export const createTaskSchema = z.object({
 
   milestone: z.boolean().optional(),
 
+  estimatedHours: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => {
+      if (!val) return true
+      const num = Number(val)
+      return !Number.isNaN(num) && num >= 0 && num <= 10000
+    }, "Estimated hours must be between 0 and 10,000."),
+
   startDate: z
     .string()
     .trim()
@@ -128,6 +138,16 @@ export const editTaskSchema = z.object({
   workflowColumnId: z.string().optional(),
 
   milestone: z.boolean().optional(),
+
+  estimatedHours: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => {
+      if (!val) return true
+      const num = Number(val)
+      return !Number.isNaN(num) && num >= 0 && num <= 10000
+    }, "Estimated hours must be between 0 and 10,000."),
 
   startDate: z
     .string()

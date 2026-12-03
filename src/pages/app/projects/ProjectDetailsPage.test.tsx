@@ -49,6 +49,12 @@ vi.mock("@/features/tasks/components/views/TeamWorkloadPlanningView", () => ({
   ),
 }))
 
+vi.mock("@/features/timetracking/components/ProjectBudgetSection", () => ({
+  ProjectBudgetSection: () => (
+    <div data-testid="project-budget-section">Project Budget Widget</div>
+  ),
+}))
+
 vi.mock("@/features/projects/components/dialogs/EditProjectModal", () => ({
   default: () => null,
 }))

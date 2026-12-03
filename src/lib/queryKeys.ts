@@ -79,5 +79,14 @@ export const workflowKeys = {
   executions: (ruleId: string) => [...workflowKeys.all, "executions", ruleId] as const,
 }
 
+export const timeTrackingKeys = {
+  all: ["time-tracking"] as const,
+  activeTimer: () => [...timeTrackingKeys.all, "active-timer"] as const,
+  taskSummary: (taskId: string) => [...timeTrackingKeys.all, "task", taskId] as const,
+  timesheets: () => [...timeTrackingKeys.all, "timesheets"] as const,
+  timesheet: (params?: unknown) => [...timeTrackingKeys.timesheets(), params] as const,
+  projectBudget: (projectId: string) => [...timeTrackingKeys.all, "project-budget", projectId] as const,
+}
+
 
 

@@ -19,6 +19,7 @@ import AppBreadcrumb from "./AppBreadcrumb";
 import ShortcutHint from "../shortcuts/ShortcutHint";
 import ThemeColorSelector from "../theme/ThemeColorSelector";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
+import { HeaderActiveTimer } from "@/features/timetracking/components/HeaderActiveTimer";
 
 
 const searchShortcut = getShortcut("global.search");
@@ -135,6 +136,9 @@ export default function AppHeader() {
               className="hidden lg:inline-flex"
             />
           </Button>
+
+          {/* Running Stopwatch Pill */}
+          <HeaderActiveTimer />
 
           {/* Notification Bell */}
           <NotificationBell />

@@ -14,6 +14,7 @@ import {
   SubtaskProgressBadge,
   TaskAssigneeAvatars,
 } from "@/features/tasks/components/views/TaskAssigneeAvatars"
+import { formatDurationMinutes, formatHours } from "@/features/timetracking/utils/timeFormat"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -110,6 +111,28 @@ export default function TaskCard({
               subtaskCount={task.subtaskCount}
               completedSubtaskCount={task.completedSubtaskCount}
             />
+            {((task.loggedMinutes ?? 0) > 0 || (task.estimatedHours ?? 0) > 0) && (() => {
+              const logged = task.loggedMinutes ?? 0
+              const est = task.estimatedHours ?? null
+              const isOver = est != null && est > 0 && logged > est * 60
+              return (
+                <span
+                  className={
+                    isOver
+                      ? "inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive"
+                      : "inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                  }
+                  title="Time logged / estimated"
+                >
+                  <Clock3 className="size-2.5 shrink-0" />
+                  {logged > 0 && est != null && est > 0
+                    ? `${formatDurationMinutes(logged)} / ${formatHours(est)}`
+                    : logged > 0
+                      ? formatDurationMinutes(logged)
+                      : `Est. ${formatHours(est)}`}
+                </span>
+              )
+            })()}
           </div>
 
           <DropdownMenu>

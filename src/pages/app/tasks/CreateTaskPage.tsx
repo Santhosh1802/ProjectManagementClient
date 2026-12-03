@@ -157,6 +157,10 @@ export default function CreateTaskPage() {
         })()
       : null
 
+    const parsedEstimatedHours = values.estimatedHours?.trim()
+      ? Number(values.estimatedHours.trim())
+      : null
+
     const newTask = await createTask({
       title: values.title.trim(),
       description: values.description?.trim() || undefined,
@@ -167,6 +171,10 @@ export default function CreateTaskPage() {
       milestone: Boolean(values.milestone),
       phaseId: values.phaseId ? values.phaseId : null,
       workflowColumnId: values.workflowColumnId ? values.workflowColumnId : null,
+      estimatedHours:
+        parsedEstimatedHours !== null && !Number.isNaN(parsedEstimatedHours)
+          ? parsedEstimatedHours
+          : null,
       projectId: values.projectId,
       assignedToId: values.assignedToId,
       assigneeIds: uniqueAssigneeIds,

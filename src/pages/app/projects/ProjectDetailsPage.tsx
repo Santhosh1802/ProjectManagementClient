@@ -58,6 +58,7 @@ import WorkflowColumnsConfigSection from "@/features/workflow/components/Workflo
 import { WorkflowRulesList } from "@/features/workflow/components/WorkflowRulesList"
 import { ProjectStorageSection } from "@/features/projects/components/sections/ProjectStorageSection"
 import ProjectPhasesSection from "@/features/projects/components/sections/ProjectPhasesSection"
+import { ProjectBudgetSection } from "@/features/timetracking/components/ProjectBudgetSection"
 
 import { getProjectPermissions } from "@/features/projects/utils/projectPermission"
 import PageContainer from "@/components/common/PageContainer"
@@ -668,9 +669,19 @@ export default function ProjectDetailsPage() {
           <TeamWorkloadPlanningView
             tasks={tasks}
             members={members}
+            projectId={project.id}
+            canManageCapacity={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
           />
         </div>
       </div>
+
+      {/* ======================================================
+          PROJECT BUDGET & EXPENSES
+          ====================================================== */}
+      <ProjectBudgetSection
+        projectId={project.id}
+        canManage={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
+      />
 
       {/* ======================================================
           KANBAN WORKFLOW & WIP GOVERNANCE

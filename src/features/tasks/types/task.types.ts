@@ -56,6 +56,8 @@ export interface Task {
   workflowColumnId?: string | null
   workflowColumnName?: string | null
   workflowColumnColor?: string | null
+  estimatedHours?: number | null
+  loggedMinutes?: number
   project: TaskProject
   assignedTo: TaskUser
   assignees?: TaskUser[]
@@ -83,6 +85,7 @@ export interface CreateTaskRequest {
   milestone?: boolean
   phaseId?: string | null
   workflowColumnId?: string | null
+  estimatedHours?: number | null
   projectId: string
   assignedToId: string
   assigneeIds?: string[]
@@ -128,6 +131,8 @@ export interface UpdateTaskDetailsRequest {
   phaseId?: string | null
   clearPhase?: boolean
   workflowColumnId?: string | null
+  estimatedHours?: number | null
+  clearEstimatedHours?: boolean
   projectId: string
   assignedToId: string
   assigneeIds?: string[]
@@ -288,4 +293,4 @@ export interface UpdateSubtaskRequest {
   dueDate?: string
   clearDueDate?: boolean
   sortOrder?: number
-}
+}
