@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { useForm, Controller, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CalendarClock, Headphones, Loader2, Video } from "lucide-react"
@@ -77,6 +78,20 @@ export function CreateMeetingDialog({
   const instant = useWatch({ control, name: "instant" })
   const mode = useWatch({ control, name: "mode" })
 
+  useEffect(() => {
+    if (open) {
+      reset({
+        title: "",
+        description: "",
+        mode: defaultMode,
+        instant: defaultInstant,
+        projectId: defaultProjectId ?? "__none__",
+        scheduledStartAt: "",
+        scheduledEndAt: "",
+      })
+    }
+  }, [open, defaultMode, defaultInstant, defaultProjectId, reset])
+
   const onSubmit = async (values: CreateMeetingFormValues) => {
     try {
       const created = await createMutation.mutateAsync({
@@ -145,15 +160,24 @@ export function CreateMeetingDialog({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label>Call Mode</Label>
               <Controller
                 control={control}
                 name="mode"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger aria-label="Call mode" className="w-full">
-                      <SelectValue />
+                  <Select
+                    value={field.value}
+                    onValueChange={(v) => {
+                      if (v) field.onChange(v)
+                    }}
+                  >
+                    <SelectTrigger aria-label="Call mode" className="w-full min-w-0">
+                      <SelectValue>
+                        {field.value === "AUDIO_ONLY"
+                          ? "Audio-Only Huddle"
+                          : "Audio + Video"}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="VIDEO">Audio + Video</SelectItem>
@@ -164,26 +188,40 @@ export function CreateMeetingDialog({
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label>Link Project (optional)</Label>
               <Controller
                 control={control}
                 name="projectId"
-                render={({ field }) => (
-                  <Select value={field.value ?? "__none__"} onValueChange={field.onChange}>
-                    <SelectTrigger aria-label="Link project" className="w-full">
-                      <SelectValue placeholder="Workspace-wide" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">Workspace-wide</SelectItem>
-                      {projects.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+                render={({ field }) => {
+                  const currentVal = field.value ?? "__none__"
+                  const selectedProjectLabel =
+                    currentVal === "__none__"
+                      ? "Workspace-wide"
+                      : projects.find((p) => p.id === currentVal)?.name ?? "Workspace-wide"
+                  return (
+                    <Select
+                      value={currentVal}
+                      onValueChange={(v) => {
+                        if (v) field.onChange(v)
+                      }}
+                    >
+                      <SelectTrigger aria-label="Link project" className="w-full min-w-0">
+                        <SelectValue placeholder="Workspace-wide">
+                          {selectedProjectLabel}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">Workspace-wide</SelectItem>
+                        {projects.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )
+                }}
               />
             </div>
           </div>
