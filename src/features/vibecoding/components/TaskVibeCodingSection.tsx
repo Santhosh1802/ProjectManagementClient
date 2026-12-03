@@ -463,7 +463,7 @@ export function TaskVibeCodingSection({
                       value={field.value}
                       onValueChange={(v) => v && field.onChange(v)}
                     >
-                      <SelectTrigger aria-label="Agent tool">
+                      <SelectTrigger aria-label="Agent tool" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -546,7 +546,7 @@ export function TaskVibeCodingSection({
                       value={field.value}
                       onValueChange={(v) => v && field.onChange(v)}
                     >
-                      <SelectTrigger aria-label="Verification status">
+                      <SelectTrigger aria-label="Verification status" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

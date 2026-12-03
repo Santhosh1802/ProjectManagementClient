@@ -152,7 +152,7 @@ export function CreateMeetingDialog({
                 name="mode"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger aria-label="Call mode">
+                    <SelectTrigger aria-label="Call mode" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -171,7 +171,7 @@ export function CreateMeetingDialog({
                 name="projectId"
                 render={({ field }) => (
                   <Select value={field.value ?? "__none__"} onValueChange={field.onChange}>
-                    <SelectTrigger aria-label="Link project">
+                    <SelectTrigger aria-label="Link project" className="w-full">
                       <SelectValue placeholder="Workspace-wide" />
                     </SelectTrigger>
                     <SelectContent>

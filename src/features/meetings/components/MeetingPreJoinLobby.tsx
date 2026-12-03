@@ -218,7 +218,7 @@ export function MeetingPreJoinLobby({
                 value={selectedAudioId || "__default__"}
                 onValueChange={(v) => setSelectedAudioId(!v || v === "__default__" ? "" : v)}
               >
-                <SelectTrigger aria-label="Select microphone" className="min-w-0">
+                <SelectTrigger aria-label="Select microphone" className="w-full min-w-0">
                   <SelectValue placeholder="Default microphone" />
                 </SelectTrigger>
                 <SelectContent>
@@ -238,7 +238,7 @@ export function MeetingPreJoinLobby({
                 value={selectedVideoId || "__default__"}
                 onValueChange={(v) => setSelectedVideoId(!v || v === "__default__" ? "" : v)}
               >
-                <SelectTrigger aria-label="Select camera" className="min-w-0">
+                <SelectTrigger aria-label="Select camera" className="w-full min-w-0">
                   <SelectValue placeholder="Default camera" />
                 </SelectTrigger>
                 <SelectContent>

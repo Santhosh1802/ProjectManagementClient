@@ -303,7 +303,7 @@ export function ProjectGitRepositoriesSection({
                     value={field.value}
                     onValueChange={(v) => v && field.onChange(v)}
                   >
-                    <SelectTrigger aria-label="Git provider">
+                    <SelectTrigger aria-label="Git provider" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

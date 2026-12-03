@@ -272,7 +272,7 @@ export function ProjectVibeCodingSection({
                       disabled={!canManage}
                       onValueChange={(v) => v && field.onChange(v)}
                     >
-                      <SelectTrigger aria-label="Primary coding agent">
+                      <SelectTrigger aria-label="Primary coding agent" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

@@ -375,7 +375,7 @@ export function TaskDevelopmentActivitySection({
                       value={field.value}
                       onValueChange={(v) => v && field.onChange(v)}
                     >
-                      <SelectTrigger aria-label="Link provider">
+                      <SelectTrigger aria-label="Link provider" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -397,7 +397,7 @@ export function TaskDevelopmentActivitySection({
                       value={field.value}
                       onValueChange={(v) => v && field.onChange(v)}
                     >
-                      <SelectTrigger aria-label="Link type">
+                      <SelectTrigger aria-label="Link type" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
