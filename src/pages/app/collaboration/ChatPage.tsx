@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react"
 import { differenceInMinutes, format, isToday, isYesterday } from "date-fns"
@@ -18,6 +18,7 @@ import {
   Eye,
   FileText,
   Hash,
+  Headphones,
   History,
   Info,
   Link2,
@@ -43,6 +44,7 @@ import {
   Trash2,
   User,
   UserPlus,
+  Video,
   X,
 } from "lucide-react"
 
@@ -96,6 +98,9 @@ import {
 import { getChannelMessages } from "@/features/chat/services/chat.service"
 import { useChatSettings } from "@/features/chat/hooks/useChatSettings"
 import type { ChatChannel, ChatMessage } from "@/features/chat/types/chat.types"
+import { useCreateMeetingMutation } from "@/features/meetings/hooks/useMeetingsQuery"
+import type { MeetingMode } from "@/features/meetings/types/meetings.types"
+import { getApiErrorMessage } from "@/lib/apiError"
 import { cn } from "@/lib/utils"
 
 type ScopeFilter = "all" | "direct" | "workspace" | "project"
@@ -254,7 +259,9 @@ function playSoftNotificationChime() {
 }
 
 export default function ChatPage() {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const createMeetingMutation = useCreateMeetingMutation()
   const currentUser = useAppSelector((state) => state.auth.user)
   const themeMode = useAppSelector((state) => state.theme.theme)
   const currentUserName =
@@ -1304,6 +1311,66 @@ export default function ChatPage() {
                   ) : (
                     <Maximize2 className="size-3.5" />
                   )}
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  disabled={!activeChannel || createMeetingMutation.isPending}
+                  onClick={async () => {
+                    if (!activeChannel) return
+                    try {
+                      const mode: MeetingMode = "AUDIO_ONLY"
+                      const created = await createMeetingMutation.mutateAsync({
+                        title: `${activeChannel.name} Audio Huddle`,
+                        mode,
+                        chatChannelId: activeChannel.id,
+                        projectId: activeChannel.projectId ?? undefined,
+                        instant: true,
+                      })
+                      toast.add({ title: "Audio huddle started", type: "success" })
+                      navigate(`/app/meetings/${created.id}`)
+                    } catch (err) {
+                      toast.add({
+                        title: getApiErrorMessage(err, "Failed to start audio huddle"),
+                        type: "error",
+                      })
+                    }
+                  }}
+                  title="Start Audio Huddle"
+                  aria-label="Start audio huddle"
+                >
+                  <Headphones className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  disabled={!activeChannel || createMeetingMutation.isPending}
+                  onClick={async () => {
+                    if (!activeChannel) return
+                    try {
+                      const mode: MeetingMode = "VIDEO"
+                      const created = await createMeetingMutation.mutateAsync({
+                        title: `${activeChannel.name} Video Call`,
+                        mode,
+                        chatChannelId: activeChannel.id,
+                        projectId: activeChannel.projectId ?? undefined,
+                        instant: true,
+                      })
+                      toast.add({ title: "Video call started", type: "success" })
+                      navigate(`/app/meetings/${created.id}`)
+                    } catch (err) {
+                      toast.add({
+                        title: getApiErrorMessage(err, "Failed to start video call"),
+                        type: "error",
+                      })
+                    }
+                  }}
+                  title="Start Video Call"
+                  aria-label="Start video call"
+                >
+                  <Video className="size-3.5" />
                 </Button>
                 <Button
                   type="button"

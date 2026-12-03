@@ -45,6 +45,7 @@ const NotificationsPage = lazy(() => import("@/pages/app/collaboration/Notificat
 const SuperAdminPage = lazy(() => import("@/pages/app/admin/SuperAdminPage"))
 const WhiteboardPage = lazy(() => import("@/pages/app/collaboration/WhiteboardPage"))
 const ChatPage = lazy(() => import("@/pages/app/collaboration/ChatPage"))
+const MeetingsPage = lazy(() => import("@/pages/app/collaboration/MeetingsPage"))
 const AppNotFoundPage = lazy(() => import("@/pages/app/AppNotFoundPage"))
 
 export default function AppRoutes() {
@@ -104,6 +105,8 @@ export default function AppRoutes() {
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="whiteboards" element={<WhiteboardPage />} />
           <Route path="chat" element={<ChatPage />} />
+          <Route path="meetings" element={<MeetingsPage />} />
+          <Route path="meetings/:meetingId" element={<MeetingsPage />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<AppNotFoundPage />} />
         </Route>

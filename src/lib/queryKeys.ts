@@ -99,5 +99,14 @@ export const integrationKeys = {
   calendarFeed: () => [...integrationKeys.all, "calendar-feed"] as const,
 }
 
+export const meetingKeys = {
+  all: ["meetings"] as const,
+  lists: () => [...meetingKeys.all, "list"] as const,
+  list: (filters?: { status?: string; projectId?: string; chatChannelId?: string }) =>
+    [...meetingKeys.lists(), filters ?? {}] as const,
+  detail: (meetingId: string) => [...meetingKeys.all, "detail", meetingId] as const,
+  rtcConfig: (meetingId?: string) => [...meetingKeys.all, "rtc-config", meetingId ?? "default"] as const,
+}
+
 
 

@@ -31,6 +31,7 @@ import {
   UserCircle,
   UserPlus,
   Users,
+  Video,
   X,
 } from "lucide-react"
 
@@ -333,6 +334,12 @@ export default function AppSidebar() {
       url: "/app/whiteboards",
       icon: PenTool,
       shortcut: ["G", "W"],
+    },
+    {
+      id: "meetings",
+      title: "Meetings",
+      url: "/app/meetings",
+      icon: Video,
     },
     {
       id: "notifications",
