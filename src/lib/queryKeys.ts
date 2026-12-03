@@ -108,5 +108,12 @@ export const meetingKeys = {
   rtcConfig: (meetingId?: string) => [...meetingKeys.all, "rtc-config", meetingId ?? "default"] as const,
 }
 
+export const gitOpsKeys = {
+  all: ["gitops"] as const,
+  projectRepos: (projectId: string) => [...gitOpsKeys.all, "repos", projectId] as const,
+  taskLinks: (taskId: string) => [...gitOpsKeys.all, "task-links", taskId] as const,
+  branchSuggestion: (taskId: string) => [...gitOpsKeys.all, "branch-suggestion", taskId] as const,
+}
+
 
 

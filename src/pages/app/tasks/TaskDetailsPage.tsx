@@ -79,6 +79,7 @@ import {
 import TaskDependenciesSection from "@/features/tasks/components/details/TaskDependenciesSection"
 import TaskSubtasksSection from "@/features/tasks/components/details/TaskSubtasksSection"
 import { TaskTimeTrackingSection } from "@/features/timetracking/components/TaskTimeTrackingSection"
+import { TaskDevelopmentActivitySection } from "@/features/gitops/components/TaskDevelopmentActivitySection"
 import { formatDurationMinutes, formatHours } from "@/features/timetracking/utils/timeFormat"
 import { useTasksByProjectQuery } from "@/features/tasks/hooks/useTasksQuery"
 import { useProjectMembersQuery } from "@/features/projects/hooks/useProjectsQuery"
@@ -841,6 +842,9 @@ export default function TaskDetailsPage() {
             projectTasks={projectTasks}
             canManage={true}
           />
+
+          {/* Git Development Activity & Branch Generator */}
+          <TaskDevelopmentActivitySection taskId={task.id} canEdit={true} />
 
           {/* Attachments Section */}
           <TaskAttachmentsSection taskId={task.id} />

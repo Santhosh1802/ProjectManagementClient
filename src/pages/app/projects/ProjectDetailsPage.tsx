@@ -59,6 +59,7 @@ import { WorkflowRulesList } from "@/features/workflow/components/WorkflowRulesL
 import { ProjectStorageSection } from "@/features/projects/components/sections/ProjectStorageSection"
 import ProjectPhasesSection from "@/features/projects/components/sections/ProjectPhasesSection"
 import { ProjectBudgetSection } from "@/features/timetracking/components/ProjectBudgetSection"
+import { ProjectGitRepositoriesSection } from "@/features/gitops/components/ProjectGitRepositoriesSection"
 
 import { getProjectPermissions } from "@/features/projects/utils/projectPermission"
 import PageContainer from "@/components/common/PageContainer"
@@ -701,6 +702,14 @@ export default function ProjectDetailsPage() {
           members={members}
         />
       </div>
+
+      {/* ======================================================
+          GIT-NATIVE DEVOPS REPOSITORIES & WEBHOOKS
+          ====================================================== */}
+      <ProjectGitRepositoriesSection
+        projectId={project.id}
+        canManage={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
+      />
 
       {/* ======================================================
           PROJECT FILES & STORAGE QUOTA

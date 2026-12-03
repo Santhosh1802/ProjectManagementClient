@@ -121,6 +121,14 @@ export function WorkflowRulesList({
         return "When task is assigned"
       case "TASK_DUE_DATE_CHANGED":
         return "When task due date changes"
+      case "GIT_BRANCH_CREATED":
+        return "When Git branch is created"
+      case "GIT_PR_OPENED":
+        return "When Git PR is opened"
+      case "GIT_PR_MERGED":
+        return "When Git PR is merged"
+      case "GIT_CI_FAILED":
+        return "When Git CI build fails"
       default:
         return trigger.replace(/_/g, " ")
     }

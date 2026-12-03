@@ -220,6 +220,10 @@ export function WorkflowRuleModal({
                   <SelectItem value="TASK_STATUS_CHANGED">Task status changes</SelectItem>
                   <SelectItem value="TASK_ASSIGNED">Task is assigned or reassigned</SelectItem>
                   <SelectItem value="TASK_DUE_DATE_CHANGED">Task due date changes</SelectItem>
+                  <SelectItem value="GIT_BRANCH_CREATED">Git branch created for task</SelectItem>
+                  <SelectItem value="GIT_PR_OPENED">Git pull request opened</SelectItem>
+                  <SelectItem value="GIT_PR_MERGED">Git pull request merged</SelectItem>
+                  <SelectItem value="GIT_CI_FAILED">Git CI check fails</SelectItem>
                 </SelectContent>
               </Select>
             </div>

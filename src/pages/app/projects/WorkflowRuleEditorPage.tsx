@@ -388,6 +388,30 @@ export default function WorkflowRuleEditorPage() {
                         <span className="text-xs text-muted-foreground">Runs when the target completion date is modified</span>
                       </div>
                     </SelectItem>
+                    <SelectItem value="GIT_BRANCH_CREATED">
+                      <div className="flex flex-col">
+                        <span className="font-medium">Git Branch Created</span>
+                        <span className="text-xs text-muted-foreground">Runs when a linked feature branch is pushed</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="GIT_PR_OPENED">
+                      <div className="flex flex-col">
+                        <span className="font-medium">Git Pull Request Opened</span>
+                        <span className="text-xs text-muted-foreground">Runs when a linked PR/MR is opened for review</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="GIT_PR_MERGED">
+                      <div className="flex flex-col">
+                        <span className="font-medium">Git Pull Request Merged</span>
+                        <span className="text-xs text-muted-foreground">Runs when a linked PR/MR is merged into base branch</span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="GIT_CI_FAILED">
+                      <div className="flex flex-col">
+                        <span className="font-medium">Git CI Check Failed</span>
+                        <span className="text-xs text-muted-foreground">Runs when a linked CI pipeline or check run fails</span>
+                      </div>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
