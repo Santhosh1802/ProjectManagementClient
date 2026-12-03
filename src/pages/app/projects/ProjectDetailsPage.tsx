@@ -60,6 +60,7 @@ import { ProjectStorageSection } from "@/features/projects/components/sections/P
 import ProjectPhasesSection from "@/features/projects/components/sections/ProjectPhasesSection"
 import { ProjectBudgetSection } from "@/features/timetracking/components/ProjectBudgetSection"
 import { ProjectGitRepositoriesSection } from "@/features/gitops/components/ProjectGitRepositoriesSection"
+import { ProjectVibeCodingSection } from "@/features/vibecoding/components/ProjectVibeCodingSection"
 
 import { getProjectPermissions } from "@/features/projects/utils/projectPermission"
 import PageContainer from "@/components/common/PageContainer"
@@ -707,6 +708,14 @@ export default function ProjectDetailsPage() {
           GIT-NATIVE DEVOPS REPOSITORIES & WEBHOOKS
           ====================================================== */}
       <ProjectGitRepositoriesSection
+        projectId={project.id}
+        canManage={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
+      />
+
+      {/* ======================================================
+          AI-NATIVE & VIBE-CODING HUB
+          ====================================================== */}
+      <ProjectVibeCodingSection
         projectId={project.id}
         canManage={Boolean(permissions?.canEditProject || permissions?.canManageMembers)}
       />

@@ -115,5 +115,14 @@ export const gitOpsKeys = {
   branchSuggestion: (taskId: string) => [...gitOpsKeys.all, "branch-suggestion", taskId] as const,
 }
 
+export const vibeCodingKeys = {
+  all: ["vibecoding"] as const,
+  projectConfig: (projectId: string) => [...vibeCodingKeys.all, "config", projectId] as const,
+  projectAnalytics: (projectId: string) => [...vibeCodingKeys.all, "analytics", projectId] as const,
+  taskSpec: (taskId: string) => [...vibeCodingKeys.all, "spec", taskId] as const,
+  taskPromptBundle: (taskId: string) => [...vibeCodingKeys.all, "prompt", taskId] as const,
+  taskRuns: (taskId: string) => [...vibeCodingKeys.all, "runs", taskId] as const,
+}
+
 
 
