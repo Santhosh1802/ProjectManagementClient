@@ -16,6 +16,13 @@ export interface MediaDeviceOption {
   label: string
 }
 
+export interface MeetingReactionEvent {
+  id: string
+  emoji: string
+  senderName: string
+  timestamp: number
+}
+
 interface UseWebRtcMeetingOptions {
   meetingId: string
   currentUserId?: string
@@ -119,6 +126,7 @@ export function useWebRtcMeeting({
   const [videoEnabled, setVideoEnabled] = useState(initialVideoEnabled)
   const [screenSharing, setScreenSharing] = useState(false)
   const [handRaised, setHandRaised] = useState(false)
+  const [recentReactions, setRecentReactions] = useState<MeetingReactionEvent[]>([])
   const [mediaError, setMediaError] = useState<string | null>(null)
   const [connectionState, setConnectionState] = useState<"idle" | "connecting" | "connected">("idle")
 
@@ -320,6 +328,24 @@ export function useWebRtcMeeting({
             if (signal.type === "MEETING_ENDED") {
               void queryClient.invalidateQueries({ queryKey: meetingKeys.detail(meetingId) })
               onMeetingEndedRef.current?.()
+              return
+            }
+
+            if (signal.type === "REACTION") {
+              const emoji = typeof signal.payload?.emoji === "string" ? signal.payload.emoji : "👍"
+              const reactionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+              setRecentReactions((prev) => [
+                ...prev.slice(-6),
+                {
+                  id: reactionId,
+                  emoji,
+                  senderName: signal.senderName ?? "Participant",
+                  timestamp: Date.now(),
+                },
+              ])
+              window.setTimeout(() => {
+                setRecentReactions((prev) => prev.filter((r) => r.id !== reactionId))
+              }, 3500)
               return
             }
 
@@ -575,6 +601,29 @@ export function useWebRtcMeeting({
     onSyncStateRef.current?.({ handRaised: next })
   }, [handRaised])
 
+  const sendReaction = useCallback(
+    (emoji: string) => {
+      const reactionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+      setRecentReactions((prev) => [
+        ...prev.slice(-6),
+        {
+          id: reactionId,
+          emoji,
+          senderName: currentUserName ?? "You",
+          timestamp: Date.now(),
+        },
+      ])
+      window.setTimeout(() => {
+        setRecentReactions((prev) => prev.filter((r) => r.id !== reactionId))
+      }, 3500)
+      sendSignal({
+        type: "REACTION",
+        payload: { emoji },
+      })
+    },
+    [currentUserName, sendSignal]
+  )
+
   return {
     localStream,
     screenStream,
@@ -583,6 +632,7 @@ export function useWebRtcMeeting({
     videoEnabled,
     screenSharing,
     handRaised,
+    recentReactions,
     mediaError,
     connectionState,
     toggleAudio,
@@ -590,5 +640,6 @@ export function useWebRtcMeeting({
     toggleScreenShare,
     stopScreenShare,
     toggleHandRaise,
+    sendReaction,
   }
 }

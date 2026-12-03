@@ -3,20 +3,30 @@ import { Link } from "react-router-dom"
 import {
   Check,
   Copy,
+  Eye,
+  EyeOff,
   ExternalLink,
   FileText,
   Hand,
   Headphones,
+  LayoutGrid,
   Loader2,
+  Maximize2,
   Mic,
   MicOff,
+  Minimize2,
   Monitor,
   MonitorOff,
+  PanelBottomClose,
+  PanelBottomOpen,
   PenTool,
   PhoneOff,
+  Pin,
+  PinOff,
   Radio,
   Save,
   ShieldAlert,
+  Smile,
   UserPlus,
   Users,
   Video,
@@ -52,6 +62,8 @@ interface MeetingCallRoomProps {
   selectedVideoDeviceId?: string
   onLeaveComplete: () => void
 }
+
+const REACTION_EMOJIS = ["👍", "👏", "🎉", "❤️", "🔥"]
 
 /**
  * Isolated 1s ticking duration display so parent call room and video tiles
@@ -130,13 +142,29 @@ export function MeetingCallRoom({
   selectedVideoDeviceId,
   onLeaveComplete,
 }: MeetingCallRoomProps) {
+  const roomContainerRef = useRef<HTMLDivElement | null>(null)
+
   const [sidePanel, setSidePanel] = useState<"none" | "participants" | "notes">("none")
   const [notesDraft, setNotesDraft] = useState(meeting.meetingNotes ?? "")
   const [copied, setCopied] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [isTheaterMode, setIsTheaterMode] = useState(false)
+  const [pinnedUserId, setPinnedUserId] = useState<string | null>(null)
+  const [hideSelfScreenPreview, setHideSelfScreenPreview] = useState(false)
+  const [showFilmstrip, setShowFilmstrip] = useState(true)
+  const [showReactionTray, setShowReactionTray] = useState(false)
 
   useEffect(() => {
     setNotesDraft(meeting.meetingNotes ?? "")
   }, [meeting.meetingNotes])
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement))
+    }
+    document.addEventListener("fullscreenchange", onFsChange)
+    return () => document.removeEventListener("fullscreenchange", onFsChange)
+  }, [])
 
   const leaveMutation = useLeaveMeetingMutation(meeting.id)
   const endMutation = useEndMeetingMutation(meeting.id)
@@ -173,12 +201,15 @@ export function MeetingCallRoom({
     videoEnabled,
     screenSharing,
     handRaised,
+    recentReactions,
     mediaError,
     connectionState,
     toggleAudio,
     toggleVideo,
     toggleScreenShare,
+    stopScreenShare,
     toggleHandRaise,
+    sendReaction,
   } = useWebRtcMeeting({
     meetingId: meeting.id,
     currentUserId,
@@ -193,6 +224,54 @@ export function MeetingCallRoom({
     onHostMuted: handleHostMuted,
     onSyncState: handleSyncState,
   })
+
+  const toggleFullscreen = useCallback(async () => {
+    const el = roomContainerRef.current
+    if (!el) return
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen()
+      } else if (typeof el.requestFullscreen === "function") {
+        await el.requestFullscreen()
+      } else {
+        setIsTheaterMode((v) => !v)
+      }
+    } catch {
+      setIsTheaterMode((v) => !v)
+    }
+  }, [])
+
+  // In-call keyboard shortcuts (M = mute, V = camera, H = hand, F = fullscreen)
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const key = e.key.toLowerCase()
+      if (key === "m") {
+        e.preventDefault()
+        toggleAudio()
+      } else if (key === "v") {
+        e.preventDefault()
+        void toggleVideo()
+      } else if (key === "h") {
+        e.preventDefault()
+        toggleHandRaise()
+      } else if (key === "f") {
+        e.preventDefault()
+        void toggleFullscreen()
+      }
+    }
+    window.addEventListener("keydown", handleKey)
+    return () => window.removeEventListener("keydown", handleKey)
+  }, [toggleAudio, toggleVideo, toggleHandRaise, toggleFullscreen])
 
   const activeParticipants = useMemo(() => {
     const joinedList = meeting.participants.filter((p) => p.status === "JOINED")
@@ -239,7 +318,22 @@ export function MeetingCallRoom({
     [activeParticipants, currentUserId, remoteStreams]
   )
 
+  const pinnedParticipant = useMemo(
+    () =>
+      pinnedUserId
+        ? activeParticipants.find((p) => p.userId === pinnedUserId) ?? null
+        : null,
+    [activeParticipants, pinnedUserId]
+  )
+
   const handleLeave = async () => {
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen()
+      } catch {
+        // Ignore fullscreen exit errors
+      }
+    }
     try {
       await leaveMutation.mutateAsync()
     } catch {
@@ -297,12 +391,23 @@ export function MeetingCallRoom({
     }
   }
 
-  const hasPresenterSpotlight = Boolean(screenSharing && screenStream) || Boolean(remotePresenter)
+  const hasScreenShareSpotlight =
+    Boolean(screenSharing && screenStream) || Boolean(remotePresenter)
+  const hasSpotlight = hasScreenShareSpotlight || Boolean(pinnedParticipant)
+  const isExpanded = isFullscreen || isTheaterMode
 
   return (
-    <div className="flex h-[calc(100vh-8.5rem)] min-h-[540px] max-h-[860px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 text-zinc-100 shadow-xl">
+    <div
+      ref={roomContainerRef}
+      className={cn(
+        "flex w-full min-w-0 flex-col overflow-hidden bg-zinc-950 text-zinc-100 shadow-xl transition-all",
+        isExpanded
+          ? "fixed inset-0 z-50 h-screen w-screen rounded-none border-0"
+          : "h-[calc(100vh-8.5rem)] min-h-[540px] max-h-[860px] rounded-2xl border border-zinc-800"
+      )}
+    >
       {/* Studio Top Bar */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/80 px-4 py-2.5 backdrop-blur">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/85 px-4 py-2.5 backdrop-blur">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <Badge className="shrink-0 gap-1 bg-emerald-600/90 text-white hover:bg-emerald-600">
             <Radio className="h-3 w-3 animate-pulse" />
@@ -342,6 +447,26 @@ export function MeetingCallRoom({
             <CallDurationTimer startedAt={meeting.startedAt} />
           </div>
 
+          {hasSpotlight && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowFilmstrip((v) => !v)}
+              title={showFilmstrip ? "Hide participant strip" : "Show participant strip"}
+              className="h-8 border-zinc-700 bg-zinc-800/70 px-2.5 text-xs text-zinc-100 hover:bg-zinc-700 hover:text-white"
+            >
+              {showFilmstrip ? (
+                <PanelBottomClose className="h-3.5 w-3.5 sm:mr-1.5" />
+              ) : (
+                <PanelBottomOpen className="h-3.5 w-3.5 sm:mr-1.5" />
+              )}
+              <span className="hidden md:inline">
+                {showFilmstrip ? "Hide Strip" : "Show Strip"}
+              </span>
+            </Button>
+          )}
+
           <Button
             type="button"
             variant="outline"
@@ -354,11 +479,70 @@ export function MeetingCallRoom({
             ) : (
               <Copy className="mr-1.5 h-3.5 w-3.5" />
             )}
-            <span className="hidden sm:inline font-mono">{meeting.joinCode}</span>
+            <span className="hidden font-mono sm:inline">{meeting.joinCode}</span>
             <span className="sm:hidden">Invite</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => void toggleFullscreen()}
+            aria-label={isExpanded ? "Exit full screen" : "Enter full screen"}
+            title={isExpanded ? "Exit full screen (F)" : "Full screen (F)"}
+            className="h-8 w-8 border-zinc-700 bg-zinc-800/70 text-zinc-100 hover:bg-zinc-700 hover:text-white"
+          >
+            {isExpanded ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
           </Button>
         </div>
       </header>
+
+      {/* Active Screen-Sharing Control Banner */}
+      {screenSharing && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-emerald-500/30 bg-emerald-600/15 px-4 py-2 text-xs text-emerald-200">
+          <div className="flex min-w-0 items-center gap-2">
+            <Monitor className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span className="truncate font-medium">
+              You are presenting your screen to everyone in this meeting
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setHideSelfScreenPreview((v) => !v)}
+              className="h-7 border-emerald-500/40 bg-zinc-900/70 px-2.5 text-xs text-emerald-200 hover:bg-zinc-800"
+            >
+              {hideSelfScreenPreview ? (
+                <>
+                  <Eye className="mr-1 h-3.5 w-3.5" />
+                  Show Preview
+                </>
+              ) : (
+                <>
+                  <EyeOff className="mr-1 h-3.5 w-3.5" />
+                  Hide Preview
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={stopScreenShare}
+              className="h-7 px-2.5 text-xs"
+            >
+              <MonitorOff className="mr-1 h-3.5 w-3.5" />
+              Stop Presenting
+            </Button>
+          </div>
+        </div>
+      )}
 
       {mediaError && (
         <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-300">
@@ -367,162 +551,295 @@ export function MeetingCallRoom({
       )}
 
       {/* Main Stage + Bounded Side Drawer */}
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         {/* Stage Canvas */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-gradient-to-b from-zinc-950 via-zinc-900/70 to-zinc-950 p-3 sm:p-4">
-          {/* Presenter Spotlight */}
-          {hasPresenterSpotlight && (
-            <div className="relative flex min-h-[240px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-zinc-800 bg-black">
-              <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full bg-zinc-900/90 px-3 py-1 text-xs font-medium text-white shadow">
-                <Monitor className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                <span className="truncate">
-                  {screenSharing && screenStream
-                    ? "You are presenting your screen"
-                    : `${remotePresenter?.fullName ?? "Participant"} is presenting`}
-                </span>
-              </div>
-              <StreamVideo
-                stream={
-                  screenSharing && screenStream
-                    ? screenStream
-                    : remotePresenter
-                      ? remoteStreams[remotePresenter.userId] ?? null
-                      : null
-                }
-                muted={Boolean(screenSharing && screenStream)}
-                className="h-full max-h-[52vh] w-full object-contain"
-              />
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-gradient-to-b from-zinc-950 via-zinc-900/70 to-zinc-950 p-3 sm:p-4">
+          {/* Floating Live Reactions Overlay */}
+          {recentReactions.length > 0 && (
+            <div className="pointer-events-none absolute bottom-4 left-4 z-20 flex flex-col gap-1.5">
+              {recentReactions.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex items-center gap-1.5 rounded-full border border-zinc-700/70 bg-zinc-900/90 px-3 py-1 text-xs text-zinc-100 shadow-lg backdrop-blur animate-in fade-in slide-in-from-bottom-2"
+                >
+                  <span className="text-base leading-none">{r.emoji}</span>
+                  <span className="max-w-[140px] truncate font-medium">{r.senderName}</span>
+                </div>
+              ))}
             </div>
           )}
 
-          {/* Participant Tiles Grid (or compact filmstrip during screen share) */}
-          <div
-            className={cn(
-              "min-w-0",
-              hasPresenterSpotlight
-                ? "flex shrink-0 gap-2.5 overflow-x-auto pb-1"
-                : cn(
-                    "grid flex-1 place-content-center gap-3",
-                    activeParticipants.length === 1
-                      ? "mx-auto w-full max-w-3xl grid-cols-1"
-                      : activeParticipants.length === 2
-                        ? "grid-cols-1 sm:grid-cols-2"
+          {/* Screen-Share Presenter Spotlight */}
+          {hasScreenShareSpotlight && (
+            <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-zinc-800 bg-black">
+              <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-5rem)] items-center gap-2 rounded-full bg-zinc-900/90 px-3 py-1 text-xs font-medium text-white shadow backdrop-blur">
+                <Monitor className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span className="truncate">
+                  {screenSharing && screenStream
+                    ? "Your Shared Screen"
+                    : `${remotePresenter?.fullName ?? "Participant"}'s Screen`}
+                </span>
+              </div>
+
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                onClick={() => void toggleFullscreen()}
+                aria-label="Toggle presenter full screen"
+                className="absolute right-3 top-3 z-10 h-8 w-8 rounded-full bg-zinc-900/80 text-zinc-100 hover:bg-zinc-800"
+              >
+                {isExpanded ? (
+                  <Minimize2 className="h-3.5 w-3.5" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" />
+                )}
+              </Button>
+
+              {screenSharing && hideSelfScreenPreview ? (
+                <div className="flex flex-col items-center gap-3 px-6 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+                    <Monitor className="h-7 w-7" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-zinc-100">
+                      Screen preview hidden to avoid mirror effect
+                    </p>
+                    <p className="text-xs text-zinc-400">
+                      Other participants still see your shared screen clearly.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setHideSelfScreenPreview(false)}
+                    className="border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+                  >
+                    <Eye className="mr-1.5 h-3.5 w-3.5" />
+                    Show Local Preview
+                  </Button>
+                </div>
+              ) : (
+                <StreamVideo
+                  stream={
+                    screenSharing && screenStream
+                      ? screenStream
+                      : remotePresenter
+                        ? remoteStreams[remotePresenter.userId] ?? null
+                        : null
+                  }
+                  muted={Boolean(screenSharing && screenStream)}
+                  className="h-full w-full object-contain"
+                />
+              )}
+            </div>
+          )}
+
+          {/* Pinned Participant Spotlight (when no screen share is active) */}
+          {!hasScreenShareSpotlight && pinnedParticipant && (
+            <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden rounded-xl border border-primary/50 bg-zinc-900">
+              {(() => {
+                const isSelf = pinnedParticipant.userId === currentUserId
+                const stream = isSelf
+                  ? localStream
+                  : remoteStreams[pinnedParticipant.userId] ?? null
+                const showVideo =
+                  Boolean(stream) &&
+                  pinnedParticipant.videoEnabled &&
+                  stream!.getVideoTracks().some((t) => t.enabled)
+
+                return (
+                  <>
+                    {showVideo ? (
+                      <StreamVideo
+                        stream={stream}
+                        muted={isSelf}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center gap-3 p-6 text-center">
+                        <Avatar className="h-24 w-24 border-2 border-primary/50">
+                          <AvatarFallback className="bg-zinc-800 text-2xl font-semibold">
+                            {getInitials(pinnedParticipant.fullName)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <p className="text-base font-semibold">
+                          {pinnedParticipant.fullName} {isSelf ? "(You)" : ""}
+                        </p>
+                      </div>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setPinnedUserId(null)}
+                      className="absolute right-3 top-3 z-10 h-8 gap-1 rounded-full bg-zinc-900/85 text-xs text-zinc-100 hover:bg-zinc-800"
+                    >
+                      <PinOff className="h-3.5 w-3.5" />
+                      Unpin
+                    </Button>
+                  </>
+                )
+              })()}
+            </div>
+          )}
+
+          {/* Participant Tiles Grid (or collapsible compact filmstrip during spotlight) */}
+          {(!hasSpotlight || showFilmstrip) && (
+            <div
+              className={cn(
+                "min-w-0",
+                hasSpotlight
+                  ? "flex shrink-0 gap-2.5 overflow-x-auto pb-1"
+                  : cn(
+                      "grid flex-1 place-content-center gap-3",
+                      activeParticipants.length === 1
+                        ? "mx-auto w-full max-w-4xl grid-cols-1"
                         : activeParticipants.length <= 4
                           ? "grid-cols-1 sm:grid-cols-2"
                           : "grid-cols-2 lg:grid-cols-3"
-                  )
-            )}
-          >
-            {activeParticipants.map((participant) => {
-              const isSelf = participant.userId === currentUserId
-              const stream = isSelf ? localStream : remoteStreams[participant.userId] ?? null
-              const showVideo =
-                Boolean(stream) &&
-                participant.videoEnabled &&
-                stream!.getVideoTracks().some((t) => t.enabled)
+                    )
+              )}
+            >
+              {activeParticipants.map((participant) => {
+                const isSelf = participant.userId === currentUserId
+                const isPinned = pinnedUserId === participant.userId
+                const stream = isSelf ? localStream : remoteStreams[participant.userId] ?? null
+                const showVideo =
+                  Boolean(stream) &&
+                  participant.videoEnabled &&
+                  stream!.getVideoTracks().some((t) => t.enabled)
 
-              return (
-                <div
-                  key={participant.userId}
-                  className={cn(
-                    "relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border bg-zinc-900/90 text-zinc-100 transition-all",
-                    hasPresenterSpotlight
-                      ? "h-28 w-44 shrink-0"
-                      : activeParticipants.length === 1
-                        ? "aspect-video max-h-[56vh] w-full"
-                        : "aspect-video min-h-[160px] w-full",
-                    participant.handRaised
-                      ? "border-amber-400 ring-2 ring-amber-400/40"
-                      : !participant.audioMuted
-                        ? "border-zinc-700/90"
-                        : "border-zinc-800"
-                  )}
-                >
-                  {showVideo ? (
-                    <StreamVideo
-                      stream={stream}
-                      muted={isSelf}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <>
-                      {!isSelf && stream && (
-                        <StreamVideo stream={stream} muted={false} className="hidden" />
-                      )}
-                      <div className="flex max-w-full flex-col items-center gap-2 px-3 text-center">
-                        <div
-                          className={cn(
-                            "rounded-full p-1 transition-all",
-                            !participant.audioMuted &&
-                              "ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-zinc-900"
-                          )}
-                        >
-                          <Avatar
+                return (
+                  <div
+                    key={participant.userId}
+                    className={cn(
+                      "group relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border bg-zinc-900/90 text-zinc-100 transition-all",
+                      hasSpotlight
+                        ? "h-28 w-44 shrink-0"
+                        : activeParticipants.length === 1
+                          ? isExpanded
+                            ? "aspect-video max-h-[72vh] w-full"
+                            : "aspect-video max-h-[56vh] w-full"
+                          : "aspect-video min-h-[160px] w-full",
+                      participant.handRaised
+                        ? "border-amber-400 ring-2 ring-amber-400/40"
+                        : isPinned
+                          ? "border-primary ring-1 ring-primary/50"
+                          : !participant.audioMuted
+                            ? "border-zinc-700/90"
+                            : "border-zinc-800"
+                    )}
+                  >
+                    {showVideo ? (
+                      <StreamVideo
+                        stream={stream}
+                        muted={isSelf}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <>
+                        {!isSelf && stream && (
+                          <StreamVideo stream={stream} muted={false} className="hidden" />
+                        )}
+                        <div className="flex max-w-full flex-col items-center gap-2 px-3 text-center">
+                          <div
                             className={cn(
-                              hasPresenterSpotlight ? "h-10 w-10" : "h-16 w-16 sm:h-20 sm:w-20"
+                              "rounded-full p-1 transition-all",
+                              !participant.audioMuted &&
+                                "ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-zinc-900"
                             )}
                           >
-                            <AvatarFallback className="bg-zinc-800 text-base font-semibold text-zinc-100">
-                              {getInitials(participant.fullName)}
-                            </AvatarFallback>
-                          </Avatar>
+                            <Avatar
+                              className={cn(
+                                hasSpotlight ? "h-10 w-10" : "h-16 w-16 sm:h-20 sm:w-20"
+                              )}
+                            >
+                              <AvatarFallback className="bg-zinc-800 text-base font-semibold text-zinc-100">
+                                {getInitials(participant.fullName)}
+                              </AvatarFallback>
+                            </Avatar>
+                          </div>
+                          {!hasSpotlight && (
+                            <p className="max-w-full truncate text-sm font-medium text-zinc-200">
+                              {participant.fullName}
+                              {isSelf ? " (You)" : ""}
+                            </p>
+                          )}
                         </div>
-                        {!hasPresenterSpotlight && (
-                          <p className="max-w-full truncate text-sm font-medium text-zinc-200">
-                            {participant.fullName}
-                            {isSelf ? " (You)" : ""}
-                          </p>
-                        )}
-                      </div>
-                    </>
-                  )}
+                      </>
+                    )}
 
-                  {/* Top-right status badges */}
-                  <div className="absolute right-2 top-2 flex items-center gap-1">
-                    {participant.handRaised && (
-                      <Badge className="h-5 gap-1 bg-amber-500 px-1.5 text-[10px] text-zinc-950 hover:bg-amber-500">
-                        <Hand className="h-3 w-3" />
-                        Hand
-                      </Badge>
-                    )}
-                    {participant.screenSharing && (
-                      <Badge className="h-5 gap-1 bg-emerald-600 px-1.5 text-[10px] text-white hover:bg-emerald-600">
-                        <Monitor className="h-3 w-3" />
-                        Presenting
-                      </Badge>
-                    )}
-                  </div>
+                    {/* Pin button on hover */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPinnedUserId((curr) =>
+                          curr === participant.userId ? null : participant.userId
+                        )
+                      }
+                      aria-label={isPinned ? "Unpin participant" : "Pin participant"}
+                      title={isPinned ? "Unpin" : "Pin to spotlight"}
+                      className="absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-zinc-950/75 text-zinc-200 opacity-0 backdrop-blur transition-opacity hover:bg-zinc-800 group-hover:opacity-100 focus:opacity-100"
+                    >
+                      {isPinned ? (
+                        <PinOff className="h-3.5 w-3.5 text-primary" />
+                      ) : (
+                        <Pin className="h-3.5 w-3.5" />
+                      )}
+                    </button>
 
-                  {/* Bottom-left glass nameplate */}
-                  <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full bg-zinc-950/75 px-2.5 py-1 text-xs backdrop-blur-md">
-                    {participant.audioMuted ? (
-                      <MicOff className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                    ) : (
-                      <Mic className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    )}
-                    <span className="truncate font-medium text-zinc-100">
-                      {participant.fullName}
-                      {isSelf ? " (You)" : ""}
-                    </span>
-                    {participant.role === "HOST" && !hasPresenterSpotlight && (
-                      <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
-                        Host
+                    {/* Top-right status badges */}
+                    <div className="absolute right-2 top-2 flex items-center gap-1">
+                      {participant.handRaised && (
+                        <Badge className="h-5 gap-1 bg-amber-500 px-1.5 text-[10px] text-zinc-950 hover:bg-amber-500">
+                          <Hand className="h-3 w-3" />
+                          Hand
+                        </Badge>
+                      )}
+                      {participant.screenSharing && (
+                        <Badge className="h-5 gap-1 bg-emerald-600 px-1.5 text-[10px] text-white hover:bg-emerald-600">
+                          <Monitor className="h-3 w-3" />
+                          Presenting
+                        </Badge>
+                      )}
+                    </div>
+
+                    {/* Bottom-left glass nameplate */}
+                    <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full bg-zinc-950/75 px-2.5 py-1 text-xs backdrop-blur-md">
+                      {participant.audioMuted ? (
+                        <MicOff className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                      ) : (
+                        <Mic className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      )}
+                      <span className="truncate font-medium text-zinc-100">
+                        {participant.fullName}
+                        {isSelf ? " (You)" : ""}
                       </span>
-                    )}
+                      {participant.role === "HOST" && !hasSpotlight && (
+                        <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
+                          Host
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
 
           {/* Helpful solo-call waiting pill */}
-          {activeParticipants.length === 1 && !hasPresenterSpotlight && (
+          {activeParticipants.length === 1 && !hasSpotlight && (
             <div className="mx-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-4 py-1.5 text-xs text-zinc-400">
               <UserPlus className="h-3.5 w-3.5 shrink-0 text-primary" />
-              <span>You’re the first one here. Share invite code</span>
+              <span>Waiting for others • Invite code:</span>
               <code className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-zinc-200">
                 {meeting.joinCode}
               </code>
+              <span className="hidden text-zinc-500 md:inline">
+                • Shortcuts: M Mute · V Camera · H Hand · F Fullscreen
+              </span>
             </div>
           )}
         </div>
@@ -662,9 +979,30 @@ export function MeetingCallRoom({
       </div>
 
       {/* Centered Studio Control Dock */}
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 bg-zinc-900/95 px-4 py-3 backdrop-blur">
-        {/* Left: Quick Mode Indicator (desktop) */}
+      <footer className="relative flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 bg-zinc-900/95 px-4 py-3 backdrop-blur">
+        {/* Floating Quick Reactions Tray */}
+        {showReactionTray && (
+          <div className="absolute bottom-16 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900/95 px-2.5 py-1.5 shadow-xl backdrop-blur">
+            {REACTION_EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  sendReaction(emoji)
+                  setShowReactionTray(false)
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-lg transition-transform hover:scale-125 hover:bg-zinc-800"
+                aria-label={`React with ${emoji}`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Left: Layout & Code Indicator (desktop) */}
         <div className="hidden min-w-0 items-center gap-2 text-xs text-zinc-400 lg:flex">
+          <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate font-mono">{meeting.joinCode}</span>
         </div>
 
@@ -679,6 +1017,7 @@ export function MeetingCallRoom({
               !audioMuted && "bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
             )}
             aria-label={audioMuted ? "Unmute microphone" : "Mute microphone"}
+            title="Mute / Unmute (M)"
             onClick={toggleAudio}
           >
             {audioMuted ? (
@@ -700,6 +1039,7 @@ export function MeetingCallRoom({
                 : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
             )}
             aria-label={videoEnabled ? "Turn camera off" : "Turn camera on"}
+            title="Toggle Camera (V)"
             onClick={() => void toggleVideo()}
           >
             {videoEnabled ? (
@@ -716,8 +1056,9 @@ export function MeetingCallRoom({
             size="sm"
             className={cn(
               "h-10 rounded-full px-3.5",
-              !screenSharing &&
-                "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+              screenSharing
+                ? "bg-emerald-600 text-white hover:bg-emerald-500"
+                : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
             )}
             aria-label={screenSharing ? "Stop screen sharing" : "Share screen"}
             onClick={() => void toggleScreenShare()}
@@ -734,6 +1075,22 @@ export function MeetingCallRoom({
 
           <Button
             type="button"
+            variant={showReactionTray ? "default" : "outline"}
+            size="icon"
+            className={cn(
+              "h-10 w-10 rounded-full",
+              !showReactionTray &&
+                "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            )}
+            aria-label="Send reaction"
+            title="Send reaction"
+            onClick={() => setShowReactionTray((v) => !v)}
+          >
+            <Smile className="h-4 w-4" />
+          </Button>
+
+          <Button
+            type="button"
             variant={handRaised ? "default" : "outline"}
             size="sm"
             className={cn(
@@ -743,6 +1100,7 @@ export function MeetingCallRoom({
                 : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
             )}
             aria-label={handRaised ? "Lower hand" : "Raise hand"}
+            title="Raise / Lower Hand (H)"
             onClick={toggleHandRaise}
           >
             <Hand className="h-4 w-4 sm:mr-1.5" />
